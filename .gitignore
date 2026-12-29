@@ -1,0 +1,10 @@
+# Never commit credentials or locally saved photos.
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.wrangler/
+node_modules/
+**/__pycache__/
+**/saved-*.png
+**/saved-*.jpg
