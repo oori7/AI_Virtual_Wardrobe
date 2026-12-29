@@ -1,67 +1,71 @@
-/* 옷장: 옛 아이팟의 앨범 넘기기처럼, 정면을 보는 가운데 옷이 고른 옷이고 나머지는 양옆에 비스듬히 선다. 앱(index.html)과 웹(web.html)이 함께 쓴다. */
+/* 모바일(index.html)과 웹(web.html)의 공통 옷장.
+   선택한 의상은 한 벌씩 크게 표시하고 확대 보기에서도 전체 형태를 유지한다. */
 document.head.insertAdjacentHTML('beforeend',`<style>
-.closet{--h:min(100cqh - 142px,75cqw);--w:calc(var(--h)*.75);--p:calc(var(--w)*.22);position:relative;isolation:isolate;overflow:hidden;container-type:size;background:radial-gradient(90% 60% at 50% 38%,#2b2b2f,#0000),#000;color:#fff;user-select:none;-webkit-user-select:none}
-.closet .rail{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:calc(50% - var(--p)/2);cursor:grab;touch-action:pan-x}
-.closet .rail::-webkit-scrollbar{display:none}
-.closet .rail.drag{scroll-snap-type:none;cursor:grabbing}
-.closet .rail button{flex:none;width:var(--p);height:100%;padding:0;border:0;background:none;scroll-snap-align:center;position:relative;cursor:inherit}
-.closet .cover{position:absolute;top:calc((100% - 124px - var(--h))/2);left:50%;width:var(--w);height:var(--h);margin-left:calc(var(--w)/-2);border-radius:6px;overflow:hidden;background:linear-gradient(#f6f6f8,#cdcdd4);transform:perspective(900px) translate3d(var(--x,0),0,var(--z,0)) rotateY(var(--r,0deg));-webkit-box-reflect:below 3px linear-gradient(#0000 74%,#0005);will-change:transform}
-.closet .cover>*{position:absolute;inset:5% 6%;width:88%;height:90%;object-fit:contain;filter:drop-shadow(0 5px 7px #0003);pointer-events:none}
-.closet .cover::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--k,0);pointer-events:none}
-.closet .rail button:focus-visible{outline:0}.closet:has(.rail button:focus-visible) .tag{outline:3px solid #0a84ff;outline-offset:2px}
-.closet .tag{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;min-width:180px;border-radius:10px;padding:2px 10px;margin:0;text-align:center;font-weight:600;font-size:18px;line-height:1.35;white-space:nowrap;pointer-events:none}
-.closet .tag span{display:block;font-weight:400;font-size:14px;color:#a1a1a8}
-.closet .turn{position:absolute;bottom:18px;left:calc(50% - 146px);width:44px;height:44px;border-radius:50%;background:#ffffff1f;color:#fff;z-index:3;display:grid;place-items:center;padding:0}
-.closet .turn.next{left:auto;right:calc(50% - 146px)}.closet .turn:disabled{opacity:.3}
-.closet .turn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}
+.closet{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:4px 16px 10px;isolation:isolate;overflow:hidden;background:#000;color:#fff;user-select:none;-webkit-user-select:none}
+#app:has(#closet){overflow-y:auto;scrollbar-width:none}
+#app #closet.closet{min-height:205px;flex:1 0 205px}
+#app:has(#closet) #asks{padding:14px 20px 18px}
+#app:has(#closet) #asks .ask{margin-bottom:8px}
+.closet .cover{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;overflow:hidden;border-radius:16px;border:1px solid #ffffff20;background:#f0f0f3;color:#161616;cursor:zoom-in;touch-action:pan-y}
+.closet .cover .garment-image{display:grid;place-items:center;width:100%;height:100%;min-height:0;padding:8px;overflow:hidden;pointer-events:none}
+.closet .garment-image>img,.closet .garment-image>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.closet .zoom-label{position:absolute;right:9px;top:9px;display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:18px;color:white;background:#1c1c1edb;font-size:12px;font-weight:600;line-height:1.3;pointer-events:none}
+.closet .zoom-label svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.closet .navigation{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.closet .tag{margin:0;text-align:center;font-size:16px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.closet .tag span{display:block;margin-top:3px;font-size:12px;font-weight:400;color:#a1a1a8}
+.closet .turn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#2c2c2e;color:white;padding:0;cursor:pointer}
+.closet .turn:disabled{opacity:.3;cursor:default}
+.closet .turn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.closet .ward-empty{grid-row:1/-1}
+.ward-preview{box-sizing:border-box;width:min(820px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);border:0;border-radius:20px;padding:14px;overflow:auto;background:#fff;color:#151515;color-scheme:light;font:16px/1.4 system-ui,sans-serif}
+.ward-preview::backdrop{background:#000b}
+.ward-preview .preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}
+.ward-preview .preview-head strong{font-size:18px;overflow-wrap:anywhere;min-width:0}
+.ward-preview .preview-head button{flex:none;background:#ececef;border:0;border-radius:20px;padding:10px 15px;font:inherit;color:#181818;cursor:pointer}
+.ward-preview .preview-image{display:grid;place-items:center;width:100%;height:min(72dvh,680px);min-height:180px;background:#f1f1f4;border-radius:12px;overflow:hidden;padding:10px}
+.ward-preview .preview-image>img,.ward-preview .preview-image>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.ward-manager .ward-list article img{width:clamp(76px,24vw,120px);height:clamp(88px,28vw,138px);flex:none;object-fit:contain}
+@media(max-width:360px){.closet{padding-inline:10px}.closet .navigation{gap:4px}.closet .tag{font-size:14px}.ward-manager .ward-list article{flex-wrap:wrap}}
 </style>`);
-/* box: 옷장이 들어갈 곳. list: [{id,name,note?}]. look(c): 옷 그림 HTML. start: 처음 고른 옷. pick(id): 가운데 옷이 바뀔 때 부른다. */
+
 function closet(box,list,look,start,pick){
-  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, chev=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const escape=globalThis.Wardrobe?.html || (x=>String(x));
-  if(!list.length){box.innerHTML='<div class="ward-empty">해당 카테고리에 옷이 없어요.</div>';return;}
+  const escape=globalThis.Wardrobe?.html || (x=>String(x).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])));
+  const chev=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   box.classList.add('closet');
-  box.innerHTML=`<button class="turn" type="button" aria-label="이전 옷">${chev('M15 5l-7 7 7 7')}</button><button class="turn next" type="button" aria-label="다음 옷">${chev('M9 5l7 7-7 7')}</button>
-    <div class="rail" role="group" aria-label="옷장. 옆으로 넘겨 옷을 고르세요">${list.map(c=>`<button type="button" data-wear="${c.id}" aria-label="${escape(c.name)}"><span class="cover">${look(c)}</span></button>`).join('')}</div>
-    <p class="tag" aria-live="polite"></p>`;
-  const rail=box.querySelector('.rail'), items=[...rail.children], [prev,next]=box.querySelectorAll('.turn'), tag=box.querySelector('.tag');
-  let now=-1, still=0, grab=null, moved=false;
-  const at=i=>items[i].offsetLeft+items[i].offsetWidth/2-rail.clientWidth/2;
-  /* 브라우저의 부드러운 넘기기는 자리 맞춤(scroll-snap)과 겹치면 클릭이 무시될 때가 있어 직접 움직인다 */
-  let goal=0, frame=0;
-  function go(i,ms=420){
-    goal=Math.max(0,Math.min(list.length-1,i)); cancelAnimationFrame(frame); rail.classList.add('drag');
-    const from=rail.scrollLeft, d=at(goal)-from, t0=performance.now(); if(calm) ms=1;
-    const step=t=>{ const k=Math.min(1,Math.max(0,(t-t0)/ms)); rail.scrollLeft=from+d*(1-(1-k)**3); frame=k<1&&rail.isConnected?requestAnimationFrame(step):0; if(!frame){ rail.classList.remove('drag'); paint(); } }; /* 끝난 자리를 바로 알려야, 같은 순간에 아래 판 높이가 바뀌어도 앞 옷으로 되돌아가지 않는다 */
-    frame=requestAnimationFrame(step);
+  if(!list.length){box.innerHTML='<div class="ward-empty">해당 카테고리에 옷이 없어요.</div>';return;}
+  box.innerHTML=`<button class="cover" type="button" aria-label="선택한 의상 크게 보기"><span class="garment-image"></span><span class="zoom-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>크게 보기</span></button>
+    <div class="navigation" role="group" aria-label="의상 탐색">
+      <button class="turn prev" type="button" aria-label="이전 옷">${chev('M15 5l-7 7 7 7')}</button>
+      <p class="tag" aria-live="polite"></p>
+      <button class="turn next" type="button" aria-label="다음 옷">${chev('M9 5l7 7-7 7')}</button>
+    </div>`;
+  const cover=box.querySelector('.cover'), image=box.querySelector('.garment-image'),tag=box.querySelector('.tag'),prev=box.querySelector('.prev'),next=box.querySelector('.next');
+  let now=-1, pointer=null, suppressClick=false;
+  function select(i){
+    const idx=Math.max(0,Math.min(list.length-1,i));
+    if(now===idx||!box.isConnected)return;
+    now=idx;const item=list[now];
+    image.innerHTML=look(item);cover.dataset.wear=item.id;cover.setAttribute('aria-label',item.name+' 크게 보기');
+    tag.innerHTML=`${escape(item.name)}<span>${item.note?escape(item.note)+' · ':''}${now+1} / ${list.length}</span>`;
+    prev.disabled=now===0;next.disabled=now===list.length-1;
+    pick(item.id);
   }
-  const near=x=>items.reduce((b,_,i)=>Math.abs(at(i)-x)<Math.abs(at(b)-x)?i:b,0);
-  function paint(){
-    if(!rail.isConnected) return; /* 화면이 바뀐 뒤 늦게 불리면 고른 옷이 첫 옷으로 바뀐다 */
-    const x=rail.scrollLeft, p=items[0].offsetWidth||1, w=items[0].firstElementChild.offsetWidth;
-    items.forEach((el,i)=>{ const d=(at(i)-x)/p, c=Math.max(-1,Math.min(1,d)), k=Math.abs(c), t=el.style; /* 가운데에서 한 칸 벗어나는 동안 옆으로 비켜서며 돌아선다 */
-      t.setProperty('--x',(c*w*.36).toFixed(1)+'px'); t.setProperty('--z',(-k*w*.35).toFixed(1)+'px'); t.setProperty('--r',(-c*58).toFixed(2)+'deg'); t.setProperty('--k',(k*.3+Math.min(3,Math.abs(d)-k)*.12).toFixed(3));
-      t.zIndex=50-Math.round(Math.abs(d)*8); });
-    const i=near(x); if(i===now) return; now=i;
-    items.forEach((el,n)=>el.setAttribute('aria-pressed',n===i)); prev.disabled=i===0; next.disabled=i===list.length-1;
-    tag.innerHTML=`${escape(list[i].name)}<span>${list[i].note?escape(list[i].note)+' · ':''}${i+1} / ${list.length}</span>`; pick(list[i].id);
+  function zoom(){
+    const item=list[now], dialog=document.createElement('dialog');
+    dialog.className='ward-preview';dialog.setAttribute('aria-label',item.name+' 확대 보기');
+    dialog.innerHTML=`<div class="preview-head"><strong>${escape(item.name)}</strong><button type="button" aria-label="확대 보기 닫기">닫기</button></div><div class="preview-image">${look(item)}</div>`;
+    document.body.append(dialog);
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+    dialog.addEventListener('close',()=>{dialog.remove();if(cover.isConnected)cover.focus({preventScroll:true});},{once:true});
+    dialog.showModal();
   }
-  rail.addEventListener('scroll',()=>{ paint(); clearTimeout(still); still=setTimeout(()=>{ if(!grab&&!frame) goal=now; },90); });
-  prev.onclick=()=>go((frame?goal:now)-1); next.onclick=()=>go((frame?goal:now)+1); /* 빠르게 여러 번 눌러도 누른 만큼 넘어간다 */
-  rail.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&!moved) go(items.indexOf(b)); });
-  rail.addEventListener('keydown',e=>{ const s={ArrowLeft:-1,ArrowRight:1}[e.key]; if(s){ e.preventDefault(); const i=Math.max(0,Math.min(list.length-1,(frame?goal:now)+s)); items[i].focus({preventScroll:true}); go(i); } });
-  /* 손가락은 브라우저가 넘겨 주고, 마우스로 끄는 것만 직접 처리한다 */
-  rail.addEventListener('pointerdown',e=>{ moved=false; if(e.pointerType==='mouse'&&e.button===0) grab={x:e.clientX,from:rail.scrollLeft,trail:[[e.timeStamp,e.clientX]]}; if(frame){ cancelAnimationFrame(frame); frame=0; if(!grab) rail.classList.remove('drag'); } });
-  const move=e=>{ if(!rail.isConnected) return end(); if(!grab) return; const d=e.clientX-grab.x; grab.trail.push([e.timeStamp,e.clientX]); if(Math.abs(d)>5&&!moved){ moved=true; rail.classList.add('drag'); } if(moved) rail.scrollLeft=grab.from-d; };
-  /* 놓기 직전 0.1초의 빠르기만큼 더 미끄러진다. 세게 밀수록 여러 벌이 지나간다. */
-  const up=e=>{
-    if(!grab) return; const {from,trail}=grab, x=rail.scrollLeft, s=near(from), old=trail.find(p=>e.timeStamp-p[0]<100)||[e.timeStamp,e.clientX]; grab=null;
-    if(!moved){ if(Math.abs(at(near(x))-x)>1) go(near(x)); return; }
-    const v=(old[1]-e.clientX)/Math.max(16,e.timeStamp-old[0]), i=near(x+v*260), d=x-from, to=i===s&&Math.abs(d)>30?s+Math.sign(d):i;
-    go(to,Math.min(1300,420+Math.abs(at(Math.max(0,Math.min(list.length-1,to)))-x)*1.6));
-  };
-  const end=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); };
-  addEventListener('pointermove',move); addEventListener('pointerup',up); addEventListener('pointercancel',up);
-  rail.scrollLeft=at(Math.max(0,list.findIndex(c=>c.id===start))); paint();
-  new ResizeObserver(()=>{ if(rail.isConnected&&!grab&&!frame&&now>=0){ rail.scrollLeft=at(now); paint(); } }).observe(rail);
+  prev.onclick=()=>select(now-1);next.onclick=()=>select(now+1);
+  cover.onclick=()=>{if(!suppressClick)zoom();suppressClick=false;};
+  box.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(now+(e.key==='ArrowLeft'?-1:1));}});
+  cover.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};suppressClick=false;cover.setPointerCapture(e.pointerId);});
+  cover.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.25){suppressClick=true;select(now+(dx<0?1:-1));}});
+  cover.addEventListener('pointercancel',()=>{pointer=null;suppressClick=false;});
+  select(Math.max(0,list.findIndex(c=>c.id===start)));
 }
