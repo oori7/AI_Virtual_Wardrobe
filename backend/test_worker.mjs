@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import worker from './worker.mjs';
+
+const ORIGIN='https://example.github.io', ACCESS='mock-access-code-not-a-real-secret-123456';
+const env={ALLOWED_ORIGIN:ORIGIN,ACCESS_CODE:ACCESS,OPENAI_API_KEY:'fake-key-for-tests-only'};
+const request=(path,method='GET',body,headers={})=>new Request('https://worker.test'+path,{method,headers:{Origin:ORIGIN,Authorization:'Bearer '+ACCESS,...(body?{'Content-Type':'application/json'}:{}),...headers},...(body?{body:JSON.stringify(body)}:{})});
+const jpeg=Buffer.from([0xff,0xd8,0xff,0x00,0xff,0xd9]).toString('base64');
+const base={image:jpeg,size:'1152x1536',way:'swap',item:'suit',options:[]};
+let providerCalls=0;
+globalThis.fetch=async(url,opts)=>{
+  providerCalls++;
+  assert.equal(url,'https://api.openai.com/v1/images/edits');
+  assert.equal(opts.headers.Authorization,'Bearer fake-key-for-tests-only');
+  assert.equal(opts.body.get('model'),'gpt-image-2.6-sunburst');
+  assert.equal(opts.body.get('size'),'1152x1536');
+  assert.ok(opts.body.get('prompt').includes("Keep the person's face"));
+  assert.equal(opts.body.getAll('image[]').length,1);
+  return new Response(JSON.stringify({data:[{b64_json:'mock-result'}]}),{status:200,headers:{'Content-Type':'application/json'}});
+};
+const response=async(...args)=>worker.fetch(request(...args),env);
+let r=await response('/api/status','OPTIONS',undefined,{Authorization:''});
+assert.equal(r.status,204);assert.equal(r.headers.get('access-control-allow-origin'),ORIGIN);
+r=await response('/api/status');assert.equal(r.status,200);assert.ok((await r.json()).ai);
+r=await response('/api/status','GET',undefined,{Authorization:'Bearer wrong'});assert.equal(r.status,401);assert.equal((await r.json()).error,'auth');
+r=await response('/api/edit','POST',base,{Origin:'https://malicious.example'});assert.equal(r.status,403);assert.equal(r.headers.get('access-control-allow-origin'),null);
+r=await worker.fetch(request('/api/edit','POST',base),{...env,OPENAI_API_KEY:''});assert.equal(r.status,503);
+r=await response('/api/edit','POST',{...base,item:'__proto__'});assert.equal(r.status,400);
+r=await response('/api/edit','POST',{...base,image:'not-an-image'});assert.equal(r.status,400);
+r=await response('/api/edit','POST',{...base,size:'4096x4096'});assert.equal(r.status,400);
+r=await response('/api/edit','POST',base,{Authorization:''});assert.equal(r.status,401);
+assert.equal(providerCalls,0);
+r=await response('/api/edit','POST',base);assert.equal(r.status,200);assert.equal((await r.json()).image,'mock-result');
+assert.equal(providerCalls,1);
+console.log('PASS: CORS origin, authentication, missing secret, input validation, multipart image-edit request, no unauthorized provider requests');

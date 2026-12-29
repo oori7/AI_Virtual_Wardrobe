@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AI Virtual Wardrobe | 모바일 MVP</title>
+<link rel="stylesheet" href="wardrobe.css">
+<link rel="stylesheet" href="backend.css">
+<meta name="claude:search" content="사진 속 옷을 정돈하거나 다른 옷으로 바꾸는 AI 의상 편집 기능의 클릭형 모바일 프로토타입. 카메라로 찍기, 사진 선택, 편집 방식 선택, AI 편집, 편집 결과 확인, 저장까지 눌러 볼 수 있고, 로컬 서버로 열면 올린 사진을 실제로 편집한다. AI Virtual Wardrobe, 가상 옷장, 가상 피팅 앱 목업.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#161618);--ink:light-dark(#1d1d1f,#f5f5f7);--y:#ffd60a;--f:#0a84ff;--e:cubic-bezier(.32,.72,0,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:clip;word-break:keep-all}
+button{font:inherit;letter-spacing:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+h1,h2,p,ol{margin:0}
+main{display:flex;justify-content:center;align-items:center;gap:80px;min-height:100vh;padding:28px 24px}
+aside{width:340px}
+aside h1{font-size:40px;line-height:1.12;letter-spacing:-.03em;margin-bottom:14px}
+aside h2{font-size:17px;margin:28px 0 8px}
+aside ol{padding-left:22px}
+aside li{margin:4px 0}
+aside label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+aside input{width:20px;height:20px;accent-color:var(--f)}
+.note{font-size:14px;margin-top:24px}
+
+/* 휴대폰: 바깥 테두리와 위쪽 상태 표시줄은 PC에서 볼 때만 나온다 */
+#phone{position:relative;flex:none;width:390px;height:min(820px,calc(100vh - 40px));min-height:640px;border-radius:52px;overflow:hidden;background:#000;color:#fff;display:flex;flex-direction:column;box-shadow:0 0 0 2px #5b5b60,0 0 0 11px #0b0b0c,0 30px 70px #0005}
+#phone:has(.white){background:#fff;color:#1d1d1f}
+.sys{flex:none;height:46px;padding:14px 30px 0;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;position:relative}
+.sys::before{content:"";position:absolute;left:50%;top:11px;width:104px;height:29px;margin-left:-52px;border-radius:20px;background:#000}
+.sys svg{width:58px;height:13px;fill:currentColor}
+#app{flex:1;min-height:0;display:flex;flex-direction:column;--t:#a1a1a8;--g:#2c2c2e;--on:#fff;--off:#000}
+#app.white{--t:#6a6a70;--g:#f2f2f7;--on:#1d1d1f;--off:#fff}
+header{display:grid;grid-template-columns:84px 1fr 84px;align-items:center;padding:2px 8px;text-align:center;flex:none}
+header h2{font-size:17px;font-weight:600;outline:0}
+header button{width:44px;height:44px;display:grid;place-items:center}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:6px 20px 16px}
+.foot{flex:none;padding:12px 20px 26px;display:grid;gap:10px}
+.cta,.sub{min-height:52px;border-radius:26px;font-weight:600;font-size:17px;width:100%;transition:transform .2s var(--e),opacity .2s}
+.cta{background:var(--on);color:var(--off)}
+.cta:disabled{background:var(--g);color:var(--t);cursor:default}
+.sub{background:var(--g);font-weight:500}
+button:active:enabled{opacity:.75}.cta:active:enabled,.sub:active:enabled,.way:active{transform:scale(.97)}
+.lead{font-size:24px;font-weight:700;line-height:1.25;letter-spacing:-.025em;text-wrap:balance}
+.small{font-size:14px;color:var(--t)}
+
+/* 사진 선택: 휴대폰 갤러리처럼 빈틈 없이. 사진을 누르면 바로 편집으로 간다 */
+.album{padding:0 0 24px}.album .lead{padding:8px 18px 0}.album .small{padding:0 18px 14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.pic{display:block;aspect-ratio:3/4;overflow:hidden;background:var(--g)}
+.pic .ph{width:100%;height:100%;display:block;object-fit:cover;transition:transform .25s var(--e)}
+.pic:active .ph{transform:scale(1.04)}
+.pic:focus-visible{outline-offset:-3px}
+.pic.add{font-size:14px;font-weight:500;color:#fff}.pic.add svg{display:block;width:30px;height:30px;margin:0 auto 8px}
+.ghost{position:absolute;z-index:5;object-fit:cover;pointer-events:none}
+
+/* 카메라 */
+.finder video{width:100%;height:100%;object-fit:cover;display:block}.finder video.mirror{transform:scaleX(-1)}
+.camera-entry{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 36px);margin:4px 18px 16px;padding:13px 10px;border-radius:18px;background:#fff;color:#101010;font-weight:700;font-size:16px;min-height:54px}
+.camera-entry svg{width:22px;height:22px}.camera-entry:active{transform:scale(.98)}
+.camera-placeholder{width:100%;height:100%;min-height:200px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:28px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#28282d,#0c0c0e 72%);color:#f5f5f5}
+.camera-placeholder .camera-symbol{width:65px;height:65px;color:#c9c9cf}.camera-placeholder strong{font-size:20px;line-height:1.4}.camera-placeholder .small{line-height:1.5;color:#c6c6c9}.camera-placeholder .cta{max-width:235px;font-size:15px}
+.shoot .snap:disabled{opacity:.35;cursor:default}.camera-mode{font-size:13px;line-height:1.4;color:#b9b9bf;text-align:center;padding:0 12px 8px}
+.file-input{position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.album-toolbar{display:flex;gap:8px;padding:0 18px 14px}.album-toolbar button{flex:1;border-radius:12px;padding:9px 5px;background:var(--g);font-size:13px;min-height:40px}
+.album-group{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 9px;font-size:14px;color:#c4c4c9}.album-group b{color:#fff;font-weight:600}.album-empty{padding:12px 18px 18px;color:var(--t);font-size:14px}.album-photo{position:relative}.album-photo .ph{object-position:center}.album-photo .filename{display:none}.saved-tag{position:absolute;left:6px;bottom:6px;border-radius:7px;padding:3px 6px;color:#fff;background:#000b;font-size:11px;font-weight:600;line-height:1.2}
+.home-wrap{display:flex;flex-direction:column;gap:20px;padding:18px 20px 22px}.home-title{font-size:33px;line-height:1.17;font-weight:750;letter-spacing:-.04em}.home-cover{display:grid;grid-template-columns:1fr 1fr;gap:5px;border-radius:22px;overflow:hidden;background:#19191b;height:clamp(180px,39vh,340px);min-height:160px;flex:none}.home-cover img{width:100%;height:100%;max-height:360px;object-fit:cover;display:block}.home-cover .ph{width:100%;height:100%;object-fit:cover}.home-actions{display:grid;gap:9px}.home-actions .cta,.home-actions .sub{display:flex;align-items:center;justify-content:center;gap:9px}.home-actions svg{width:20px;height:20px}
+.cam-actions{flex:none;display:grid;gap:8px;padding:6px 18px 12px}.cam-actions .cta,.cam-actions .sub{min-height:44px;font-size:14px}.cam-links{display:flex;justify-content:center;gap:16px;align-items:center;font-size:13px;color:#d4d4d9}.cam-links a,.cam-links button{color:inherit;text-decoration:underline;text-underline-offset:3px}.camera-placeholder{padding:18px;gap:10px}.camera-placeholder .camera-symbol{width:48px;height:48px}.camera-placeholder .small{font-size:13px}.camera-mode strong{color:#fff}.camera-tip{text-align:center;color:#bfbfc5;padding:10px 16px;font-size:13px}
+.finder .ph{animation:hand 7s ease-in-out infinite alternate}.finder.still .ph{animation-play-state:paused}
+@keyframes hand{0%{transform:scale(1.05) translate(-1%,.6%)}50%{transform:scale(1.07) translate(.9%,-.7%)}100%{transform:scale(1.05) translate(.3%,1%)}}
+.finder p{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;background:#0009;border-radius:20px;padding:6px 15px;font-size:14px;font-weight:500}
+.scenes{flex:none;display:flex;gap:10px;align-items:center;overflow:auto hidden;scrollbar-width:none;padding:8px 18px;font-size:13px;color:var(--t);min-height:66px}
+.scenes span{flex:none}.scenes button{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden}
+.scenes .ph{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.scenes [aria-pressed=true]{box-shadow:0 0 0 2px #000,0 0 0 4px var(--y)}
+.shoot{flex:none;display:grid;grid-template-columns:1fr 78px 1fr;align-items:center;justify-items:center;padding:4px 20px 26px;font-size:13px}
+.shoot button{min-width:60px}.shoot i{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;overflow:hidden;background:var(--g);margin:0 auto 4px}
+.shoot .ph{width:100%;height:100%;object-fit:cover;display:block}
+.shoot .snap{width:74px;height:74px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 7px #000;transition:transform .15s var(--e)}
+.shoot .snap:active{transform:scale(.9)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.on{animation:fl .4s ease-out}
+@keyframes fl{from{opacity:.95}}
+
+/* 비교 */
+.cmp{--x:50%;touch-action:pan-y}
+.cmp .a{position:absolute;inset:0;width:100%;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.cmp>i{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.cmp>i::after{content:"";position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.250' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:0 2px 12px #0006}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.cmp:has(input:focus-visible){outline:3px solid var(--f);outline-offset:-3px}
+.cmp em{position:absolute;top:12px;font-style:normal;font-size:13px;font-weight:600;padding:4px 11px;border-radius:20px;background:#0009;color:#fff;pointer-events:none}
+.cmp em:first-of-type{left:12px}.cmp em:last-of-type{right:12px;background:#fff;color:#000}
+.hist{display:flex;align-items:flex-start;gap:8px;justify-content:safe center;overflow:auto hidden;scrollbar-width:none;padding:4px 20px 0;flex:none}
+.hist button{flex:none;width:76px;font-size:13px;line-height:1.3;color:var(--t)}
+.hist .ph{width:46px;height:58px;object-fit:cover;object-position:top;border-radius:8px;display:block;margin:0 auto 5px}
+.hist [aria-pressed=true]{color:#fff;font-weight:600}.hist [aria-pressed=true] .ph{box-shadow:0 0 0 2px #000,0 0 0 4px var(--y)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.left{margin:0 0 10px;text-align:center;font-size:14px;color:var(--t)}
+header button.re{width:auto;padding:0 8px;font-size:15px;white-space:nowrap}
+header button.many{justify-self:end;margin-right:8px;width:auto;font-size:15px;font-weight:600;color:var(--y)}
+.tip{margin:0;padding:10px 24px 0;text-align:center;font-size:14px;color:var(--t);flex:none}
+.rules{margin:0 0 18px;padding-left:20px}.rules li{margin:8px 0}
+
+/* 편집 */
+.stage{flex:1;min-height:0;display:grid;place-items:center;padding:6px 0;position:relative;container-type:size}
+.stage .ph{width:100%;height:100%;display:block;object-fit:cover}
+.stage .frame{position:relative;width:min(100cqw,(100cqh - 12px)*var(--r));aspect-ratio:var(--r);overflow:hidden}
+.coach{align-self:flex-start;position:relative;margin:8px 0 2px 14px;background:#fff;color:#000;border-radius:12px;padding:8px 13px;font-size:14px;font-weight:600;flex:none}
+.coach::after{content:"";position:absolute;left:28px;bottom:-5px;width:12px;height:12px;background:inherit;border-radius:2px;transform:rotate(45deg)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);padding:12px 8px 10px;flex:none;font-size:13px}
+.tools button{color:#d1d1d6;position:relative}
+.tools i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--g);margin:0 auto 7px}
+.tools .on{color:#fff;font-weight:600}.tools .on i{background:#fff;color:#000}
+.tools em{position:absolute;left:calc(50% + 10px);top:-5px;font-style:normal;font-size:11px;font-weight:700;line-height:18px;padding:0 6px;border-radius:9px;background:var(--y);color:#000}
+.tabs{display:flex;justify-content:space-between;padding:0 18px 20px;flex:none;border-top:1px solid #2c2c2e}
+.tabs button{min-height:46px;color:var(--t);font-size:15px;position:relative}
+.tabs .on{color:var(--y);font-weight:600}
+.sheet{flex:none;background:#1c1c1e;border-radius:28px 28px 0 0;padding:22px 20px 26px;position:relative}
+.sheet .lead{font-size:21px;margin-bottom:14px}
+.way,.opt{display:grid;align-items:center;text-align:left;width:100%;border-radius:18px;background:var(--g);margin-bottom:10px;transition:transform .2s var(--e)}
+.way{grid-template-columns:58px 1fr 20px;gap:14px;padding:11px 14px 11px 11px}
+.way:hover,.opt:hover{background:#363639}
+.way i{width:58px;height:58px;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.way i svg{width:48px;height:48px}.way i .it{width:100%;height:100%;object-fit:cover;display:block}
+.way>svg{color:var(--t);width:18px;height:18px}
+.way b,.opt b{display:block;font-size:17px;font-weight:600}
+.opt{grid-template-columns:1fr 51px;gap:14px;min-height:68px;padding:11px 16px}
+.opt u{order:2;width:51px;height:31px;border-radius:16px;background:#5a5a5f;position:relative;transition:background .25s}
+.opt u svg{display:none}
+.opt u::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0004;transition:transform .25s var(--e)}
+.opt[aria-pressed=true] u{background:#30d158}.opt[aria-pressed=true] u::after{transform:translateX(20px)}
+#closet{flex:1;min-height:0}
+/* 이용권 */
+.left button{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;margin:-10px 0}
+.ask>span{flex:1}.put{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--g);font-size:15px;font-weight:600;white-space:nowrap}.put[aria-pressed=true]{background:var(--y);color:#000}
+.bag{display:flex;gap:8px;align-items:center;margin:-4px 0 12px;font-size:14px;color:var(--t)}.bag button{width:44px;height:52px;border-radius:9px;background:#e9e9ee;position:relative;padding:3px}.bag img{width:100%;height:100%;object-fit:contain;display:block}.bag svg.g{width:100%;height:100%}
+.bag u{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius:50%;background:#5a5a5f;color:#fff;display:grid;place-items:center}.bag u svg{width:11px;height:11px;stroke-width:3}
+.perk{list-style:none;margin:16px 0 20px;padding:0;display:grid;gap:10px;font-size:15px}.perk li{display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:center}.perk svg{width:18px;height:18px;color:var(--y);stroke-width:2.600}
+.plan{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;border-radius:18px;background:var(--g);padding:15px 17px;margin-bottom:10px;box-shadow:inset 0 0 0 0 var(--y);transition:box-shadow .2s}
+.plan[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--y)}.plan b{font-size:17px;font-weight:600}.plan .small{grid-column:1}.plan strong{font-size:17px}.plan em{font-style:normal;font-size:13px;color:var(--t);text-align:right;align-self:center}
+.now{border-radius:18px;background:var(--g);padding:15px 17px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}.now b{font-weight:600}.now button{min-height:44px;padding:0 4px;font-size:15px;text-decoration:underline;text-underline-offset:3px;grid-row:1/3;grid-column:2}
+.bill{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:12px 20px;font-size:16px}.bill dt{color:var(--t)}.bill dd{margin:0;text-align:right;font-weight:600}
+.ask{display:flex;gap:14px;align-items:center;margin-bottom:14px}.ask i{flex:none;width:45px;height:60px;border-radius:8px;overflow:hidden}.ask .ph{width:100%;height:100%;object-fit:cover;display:block}.ask .lead{display:block;margin:0}
+.run .lead,.foot .lead{font-size:21px}
+.scan{position:absolute;inset:0 0 auto;height:34%;background:linear-gradient(#fff0,#ffffff59);border-bottom:2px solid #fff;animation:s 1.8s infinite alternate ease-in-out}
+@keyframes s{from{transform:translateY(-60%)}to{transform:translateY(195%)}}
+.bar{height:5px;border-radius:5px;background:#3a3a3c;overflow:hidden;margin:12px 0}
+.bar div{height:100%;width:0;background:#fff;border-radius:5px}
+.keep{display:grid;gap:8px;font-size:15px}
+.keep div{display:flex;gap:10px;align-items:center;color:var(--t)}
+.keep i{width:22px;height:22px;border-radius:50%;background:#3a3a3c;display:grid;place-items:center;color:transparent}
+.keep .ok{color:#fff}.keep .ok i{background:#30d158;color:#000}
+.keep svg{width:13px;height:13px;stroke-width:3.5}
+#toast{position:absolute;left:24px;right:24px;bottom:120px;background:#3a3a3cf2;color:#fff;text-align:center;border-radius:18px;padding:13px 18px;font-size:15px;opacity:0;transform:translateY(12px) scale(.97);transition:.3s var(--e);pointer-events:none;box-shadow:0 8px 28px #0006}
+#toast.on{opacity:1;transform:none}
+/* 화면이 바뀔 때 아래 판은 올라오고 나머지는 부드럽게 나타난다 */
+.enter>*{animation:in .35s ease-out}.enter>.sheet,.enter>.foot{animation:rise .45s var(--e)}
+@keyframes in{from{opacity:0}}@keyframes rise{from{transform:translateY(48px);opacity:0}}
+@media(max-width:860px){main{flex-direction:column-reverse;gap:40px}aside{width:100%;max-width:390px}}
+@media(max-width:480px){main{padding:0 0 36px;min-height:0}#phone{width:100%;height:100vh;height:100svh;min-height:560px;border-radius:0;box-shadow:none}.sys{display:none}header{padding-top:8px}aside{padding:0 20px}}
+@media(prefers-reduced-motion:reduce){.finder .ph,#flash.on{animation:none}.scan{animation:none;transform:translateY(100%)}.enter>*{animation:none!important}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<aside>
+  <h1>사진은 그대로, 옷만 바꿔 보세요</h1>
+  <p>AI Virtual Wardrobe MVP · 휴대폰 화면에서 직접 편집해 보세요.</p>
+  <h2>이렇게 써 보세요</h2>
+  <ol>
+    <li>사진 찍기에서 기본 카메라 또는 실시간 카메라를 사용하고, 바로 옷을 바꿔 보세요.</li>
+    <li>앨범에 있던 마음에 드는 사진인데 옷이 구겨져 있어요. 옷을 정돈해서 저장해 보세요.</li>
+    <li>같은 사진의 옷을 정장으로 바꿔서 저장해 보세요.</li>
+  </ol>
+  <h2>테스트 진행자용</h2>
+  <p class="small" style="color:inherit">주소 끝에 #test를 붙이고 새로고침하면 이 설명이 숨겨지고, 과업에 맞게 사진 선택부터 시작해요. 새로고침할 때마다 무료 횟수는 3회로 돌아가고, 시안에서 산 이용권도 사라져요.</p>
+  <label for="fail"><input type="checkbox" id="fail">다음 편집을 실패시키기</label>
+  <p class="note" id="mode">예시 일러스트는 무료 시연입니다. 내 사진의 실제 AI 편집은 API 키를 연결해야 합니다.</p>
+  <p class="note" id="who" hidden>예시 사진 속 인물은 AI로 만든 가상 인물이며 실제 사람이 아닙니다.</p>
+  <p class="note">비공식 SNOW 기능 제안 MVP입니다. <a href="./web.html">웹 편집기 열기</a> · <button onclick="Wardrobe.exportEvents()" style="text-decoration:underline">MVP 이용 기록 내보내기</button></p>
+</aside>
+<input class="file-input" type="file" id="file" accept="image/*" tabindex="-1" aria-label="사진 업로드">
+<input class="file-input" type="file" id="capture" accept="image/*" capture="environment" tabindex="-1" aria-label="기기 카메라">
+<input class="file-input" type="file" id="galleryFolder" accept="image/*" webkitdirectory multiple tabindex="-1" aria-label="갤러리 폴더 선택">
+<input class="file-input" type="file" id="galleryFiles" accept="image/*" multiple tabindex="-1" aria-label="갤러리에 사진 추가">
+<div id="phone"><div class="sys" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 58 13"><rect y="8" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="8" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><path d="M23 4.500a9 9 0 0 1 12 0l-1.500 1.700a6.700 6.700 0 0 0-9 0zM26 8a4.500 4.500 0 0 1 6 0l-3 3.300z"/><rect x="40" y="1" width="16" height="11" rx="3.500" opacity=".4"/><rect x="41.500" y="2.500" width="13" height="8" rx="2"/></svg></div><div id="app"></div><div id="flash"></div><div id="toast" role="status"></div></div>
+</main>
+<script src="config.js"></script>
+<script src="backend.js"></script>
+<script src="wardrobe.js"></script>
+<script src="gallery.js"></script>
+<script src="region.js"></script>
+<script src="closet.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), app=$('#app');
+const ic=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I={
+  back:ic('<path d="M15 5l-7 7 7 7"/>'), x:ic('<path d="M6 6l12 12M18 6L6 18"/>'), ok:ic('<path d="M5 12l5 5 9-10"/>'),
+  plus:ic('<path d="M12 5v14M5 12h14"/>'),
+  cam:ic('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/>'),
+  next:ic('<path d="M9 5l7 7-7 7"/>'),
+  hanger:ic('<path d="M10 7a2 2 0 1 1 2 2v2l9 6H3l9-6"/>'),
+  img:ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 5 5 3-3 5 4"/>'),
+  face:ic('<circle cx="12" cy="12" r="9"/><path d="M9 10v.1M15 10v.1M8.500 14.500q3.500 3 7 0"/>'),
+  star:ic('<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>')
+};
+
+/* ---------- 예시 그림 ---------- */
+const scenes={
+  sea:'<path fill="#bfe3f7" d="M0 0h300v400H0z"/><circle cx="238" cy="62" r="24" fill="#fff3c4"/><path fill="#6fbcd8" d="M0 205h300v60H0z"/><path fill="#a9dcea" d="M0 222h120v4H0zM180 236h120v4H180z"/><path fill="#ecd6b2" d="M0 258q150-14 300 0v142H0z"/>',
+  cafe:'<path fill="#c98f68" d="M0 0h300v400H0z"/><path fill="#f6e3b8" d="M22 44h84v130H22z"/><path stroke="#7d4f35" stroke-width="6" fill="none" d="M22 44h84v130H22zM64 44v130M22 108h84"/><path fill="#7d4f35" d="M206 96h80v7h-80zM206 156h80v7h-80z"/><path fill="#f7efe4" d="M216 76h14v20h-14zM238 80h18v16h-18z"/><path fill="#5d8a5a" d="M222 156q-14-34 8-32 6-16 16 0 20 0 6 32z"/><path fill="#8b5a3c" d="M0 330h300v70H0z"/>',
+  street:'<path fill="#d7e4ee" d="M0 0h300v400H0z"/><path fill="#e8a08a" d="M0 40h92v270H0z"/><path fill="#9aa9c4" d="M204 10h96v300h-96z"/><path fill="#fff3d0" d="M16 66h24v32H16zM54 66h24v32H54zM16 126h24v32H16zM54 126h24v32H54zM222 40h22v28h-22zM260 40h22v28h-22zM222 96h22v28h-22zM260 96h22v28h-22z"/><path fill="#8c929c" d="M0 306h300v94H0z"/><path fill="#fff" d="M20 352h60v7H20zM220 352h60v7h-60z"/>',
+  show:'<path fill="#f1eee8" d="M0 0h300v400H0z"/><path fill="#33363f" d="M20 50h78v110H20zM204 60h76v76h-76z"/><path fill="#e8654a" d="M28 58h62v94H28z"/><circle cx="59" cy="100" r="22" fill="#ffd05c"/><path fill="#4b6fd6" d="M212 68h60v60h-60z"/><path fill="#fff" d="M212 128l30-44 30 44z"/><path fill="#c9b79c" d="M0 320h300v80H0z"/>'
+};
+const hair={
+  long:['<path d="M106 112q-4-62 44-62t44 62l6 82h-24l-4-70h-44l-4 70h-24z"/>','<path d="M116 106q0-48 36-46 34 0 32 46-10-22-34-28-14 20-34 28z"/>'],
+  short:['','<path d="M112 104q-8-54 38-54t38 54l-7-4q-2-22-16-24-26 6-40-2-6 10-7 26z"/>'],
+  bun:['<circle cx="150" cy="44" r="19"/>','<path d="M113 108q-4-54 37-54t37 54q-8-30-37-30t-37 30z"/>'],
+  bob:['<path d="M108 100q0-50 42-50t42 50l4 48h-92z"/>','<path d="M115 104q-1-44 35-44t35 44q-4-14-10-20h-50q-7 6-10 20z"/>']
+};
+const photos=[
+  {id:'sea',name:'제주 바다',scene:'sea',hair:'long',hc:'#2b2024',skin:'#f3cdb0',top:'tee',c:'#8aa1b4',pants:'#34455f'},
+  {id:'cafe',name:'주말 카페',scene:'cafe',hair:'short',hc:'#1f1b1d',skin:'#e9bd9b',top:'shirt',c:'#dfe7ee',pants:'#4a4a52'},
+  {id:'street',name:'동네 산책',scene:'street',hair:'bun',hc:'#5a3526',skin:'#f0c6a6',top:'knit',c:'#d9b55b',pants:'#5b6f91'},
+  {id:'show',name:'전시회',scene:'show',hair:'bob',hc:'#33241f',skin:'#f5d3ba',top:'shirt',c:'#b8c8b0',pants:'#5c4a42'},
+  /* 아래 넷은 그림이 없어 실사 사진이 있을 때만 보인다 */
+  {id:'hanok',name:'한옥 여행'},{id:'bench',name:'공원 벤치'},{id:'party',name:'생일 모임'},{id:'night',name:'야경 산책'}
+];
+const clothes=[
+  {id:'suit',name:'네이비 정장',kind:'suit',c:'#27365c',pants:'#27365c'},
+  {id:'linen',name:'크림 린넨 셔츠',kind:'shirt',c:'#f5eddc',pants:'#c0a47a'},
+  {id:'dress',name:'레드 원피스',kind:'dress',c:'#d2475a'},
+  {id:'jacket',name:'그린 재킷',kind:'jacket',c:'#47603f',pants:'#2e2e34'},
+  {id:'knit',name:'라벤더 니트',kind:'knit',c:'#a99bdc',pants:'#e7e3da'},
+  {id:'white',name:'흰색 티셔츠',kind:'tee',c:'#ffffff',pants:'#4f74a8'},
+  /* 이용권으로 입는 프리미엄 의상. 옷장용 그림(wear-hanbok.webp)이 있을 때만 나타난다 */
+  {id:'coat',name:'베이지 트렌치코트',pro:true,note:'프리미엄'},{id:'hanbok',name:'모던 한복',pro:true,note:'프리미엄'}
+];
+const categoryMap={suit:'set',linen:'top',dress:'dress',jacket:'outer',knit:'top',white:'top',coat:'outer',hanbok:'set'};
+clothes.forEach(c=>c.category=categoryMap[c.id]);
+const line='fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2" stroke-linecap="round"';
+const SL='M128 155q22 18 44 0l28 11q12 24 17 58l-23 5-6-28 2 84';
+const LL='M128 155q22 18 44 0l28 11q16 38 29 118l-22 5-19-84 2 80';
+const hem=(messy)=>messy?'q-12 16-26 4-16 16-28 2-12 6-26-10':'h-80';
+function garment(k,c,wr,he){
+  const p=(a,b)=>`<path fill="${c}" stroke="#000" stroke-opacity=".16" d="${a}${hem(he)}${b}z"/>`;
+  const sEnd='l2-84-6 28-23-5q5-34 17-58z', lEnd='l2-80-19 84-22-5q13-80 29-118z';
+  const long=()=>p(LL,lEnd);
+  let s='';
+  if(k==='tee') s=p(SL,sEnd)+`<path ${line} d="M130 159q20 15 40 0"/>`;
+  if(k==='knit') s=long()+`<path ${line} stroke-width="5" d="M129 158q21 17 42 0"/>`+(he?'':`<path ${line} d="M112 277h76M112 282h76"/>`);
+  if(k==='shirt') s=long()+`<path ${line} d="M150 172v110"/><g fill="#000" fill-opacity=".4"><circle cx="150" cy="194" r="2.500"/><circle cx="150" cy="220" r="2.500"/><circle cx="150" cy="246" r="2.500"/></g>`
+    +`<path fill="${c}" stroke="#000" stroke-opacity=".35" d="M128 152l22 20-16 13-12-27z"/><path fill="${c}" stroke="#000" stroke-opacity=".35" d="${he?'M172 152l-22 20 27 2 9-23z':'M172 152l-22 20 16 13 12-27z'}"/>`;
+  if(k==='suit'||k==='jacket') s=long()+`<path fill="#fff" d="M130 156q20 16 40 0l-20 62z"/>`+(k==='suit'?'<path fill="#b8394a" d="M145 169h10l3 32-8 15-8-15z"/>':'')
+    +`<path fill="${c}" stroke="#fff" stroke-opacity=".35" d="M129 154l21 64-30-34zM171 154l-21 64 30-34z"/><path ${line} d="M150 218v64M118 248h18M164 248h18"/><circle cx="154" cy="234" r="2.500" fill="#fff" fill-opacity=".7"/>`;
+  if(k==='dress') s=`<path fill="${c}" stroke="#000" stroke-opacity=".16" d="M128 155q22 18 44 0l28 11q10 20 13 40l-22 5-5-8-4 44 34 118H84l34-118-4-44-5 8-22-5q3-20 13-40z"/><path ${line} d="M118 247h64M134 262l-14 92M150 262v92M166 262l14 92"/>`;
+  if(wr) s+=`<path ${line} stroke-opacity=".42" stroke-width="2.500" d="M118 212q12 8 24-1M160 204q12 9 24 0M120 238q18-9 28 3M158 240q14 8 26-3M124 262q12 7 22-2M164 264q10-7 20 1M106 190l8 11M194 188l-8 12"/>`;
+  return s;
+}
+/* r: {way:'tidy',wr,he} 또는 {way:'swap',item}. 얼굴·포즈·배경은 항상 같은 그림을 쓴다. */
+function photo(ph,r){
+  const it=r&&r.way==='swap'?clothes.find(c=>c.id===r.item):null, tidy=r&&r.way==='tidy';
+  const g=it?garment(it.kind,it.c,0,0):garment(ph.top,ph.c,!(tidy&&r.wr),!(tidy&&r.he));
+  const legs=it&&it.kind==='dress'?`<path fill="${ph.skin}" d="M118 340h26v60h-24zM156 340h26l-2 60h-24z"/>`
+    :`<path fill="${it?it.pants:ph.pants}" d="M111 272h78l8 128h-40l-7-92-7 92h-40z"/>`;
+  const h=hair[ph.hair];
+  return `<svg class="ph" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${ph.name} 사진${it?', '+it.name+' 착용':tidy?', 정돈한 옷':''}">${scenes[ph.scene]}
+  <g fill="${ph.hc}">${h[0]}</g>${legs}
+  <path fill="none" stroke="${ph.skin}" stroke-width="18" stroke-linecap="round" d="M106 180L82 290M194 180l24 110"/>
+  <path fill="${ph.skin}" d="M137 130h26v28q-13 14-26 0z"/><path fill="#000" fill-opacity=".1" d="M137 140q13 12 26 0v6q-13 12-26 0z"/>${g}
+  <ellipse cx="150" cy="104" rx="33" ry="39" fill="${ph.skin}"/>
+  <g fill="#2a1d1c"><circle cx="138" cy="104" r="3"/><circle cx="162" cy="104" r="3"/></g><path fill="none" stroke="#a8483f" stroke-width="2.500" stroke-linecap="round" d="M140 122q10 8 20 0"/><g fill="#ee8f7c" fill-opacity=".4"><circle cx="129" cy="115" r="5"/><circle cx="171" cy="115" r="5"/></g>
+  <g fill="${ph.hc}">${h[1]}</g></svg>`;
+}
+const cloth=(k,c,wr,he)=>`<svg class="g" viewBox="${k==='dress'?'74 146 152 228':'64 146 172 152'}" aria-hidden="true">${garment(k,c,wr,he)}</svg>`;
+
+/* ---------- 화면 ---------- */
+const params=new URLSearchParams(location.search), initial=params.has('camera')?'camera':params.has('gallery')||params.has('photo')?'pick':'home';
+const S={screen:initial,home:initial==='camera'?'camera':'pick',cameraState:'idle',facing:'user',cameraError:'',source:'brand',category:'all',region:null,scene:null,live:null,y:0,cam:false,photo:null,way:null,wr:true,he:true,item:null,ai:false,mine:null,runs:[],view:0,free:3,pass:null,pack:0,plan:'pack',why:'',bag:[],todo:[],step:0,got:0,pro:false,err:''};
+let ctl=null; /* mine: {url,b64,size} 올린 사진. runs: 이 사진으로 만든 결과를 덮어쓰지 않고 모두 담는다 */
+let timer=0,tt=0;
+let gallery=[], imported=[], savedPhotos=[], galleryStatus='loading', galleryRequest=0, selecting=0;
+const imageExt=/\.(?:jpe?g|png|webp|gif|avif|bmp|heic|heif)$/i;
+const galleryItems=()=>SavedGallery.merge(savedPhotos,gallery,imported);
+const galleryPhoto=(p,i)=>`<button class="pic album-photo" data-gallery="${i}" aria-label="${Wardrobe.html(p.name)}"><img class="ph" src="${Wardrobe.html(p.url)}" loading="lazy" alt="${Wardrobe.html(p.name)}">${p.saved?'<span class="saved-tag">저장됨</span>':''}</button>`;
+const galleryThumbs=()=>galleryItems().map(galleryPhoto).join('');
+const mobileCamera=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const fullCameraURL=()=>{const u=new URL(location.href);u.search='?camera=1';u.hash='';return Wardrobe.html(u.href)};
+async function refreshGallery(){
+  const request=++galleryRequest;
+  const [files,saved]=await Promise.allSettled([SavedGallery.folder(),SavedGallery.list()]);
+  if(request!==galleryRequest)return;
+  if(files.status==='fulfilled'){gallery=files.value;galleryStatus='ready';}else galleryStatus='error';
+  if(saved.status==='fulfilled')savedPhotos=saved.value;
+  if(['home','pick'].includes(S.screen)){const y=S.screen==='pick'?app.querySelector('.body')?.scrollTop:0;draw();if(S.screen==='pick')app.querySelector('.body').scrollTop=y||0;}
+  const requested=params.get('photo');
+  if(requested&&S.screen==='pick'){params.delete('photo');const i=galleryItems().findIndex(p=>p.file===requested);if(i>=0)selectGallery(i);}
+}
+function importGallery(files){
+  const valid=[...files].filter(f=>(f.type.startsWith('image/')||imageExt.test(f.name))&&f.size>0);
+  const existing=new Set(imported.map(p=>p.key));
+  for(const f of valid){const key=f.name+'|'+f.size+'|'+f.lastModified;if(existing.has(key))continue;existing.add(key);imported.push({name:f.name,url:URL.createObjectURL(f),blob:f,key});}
+  if(S.screen==='pick')draw();
+  toast(valid.length?`갤러리에 사진 ${valid.length}장을 불러왔어요`:'폴더에 열 수 있는 이미지가 없어요');
+}
+async function selectGallery(i){
+  const p=galleryItems()[i];if(!p)return;const request=++selecting;
+  try{const r=p.blob?null:await fetch(p.url);if(r&&!r.ok)throw Error('photo');const f=p.blob||await r.blob();if(request!==selecting||S.screen!=='pick')return;await load(f,false,()=>request===selecting&&S.screen==='pick',p.file||p.key);}
+  catch{if(request===selecting)toast('사진을 불러오지 못했어요. 다시 선택해 주세요');}
+}
+let shots=false; /* photos 폴더에 실사 예시가 있으면 그림 대신 쓴다 */
+const shot=(p,r)=>`photos/${p.id}${r?'-'+(r.way==='tidy'?'tidy':r.item):''}.jpg`;
+/* 키로 켠 서버에서는 예시 사진도 실제 AI로 편집한다. 키가 없으면 미리 만든 결과를 보여 준다. */
+const real=()=>S.photo==='mine'||S.ai&&shots&&!!S.photo, P=()=>photos.find(p=>p.id===S.photo), it=()=>Wardrobe.get(S.item)||clothes.find(c=>c.id===S.item);
+const orig=()=>S.photo==='mine'?S.mine:{url:shot(P()),size:'768x1024',r:.75};
+const b64=async u=>{ const f=new FileReader(), b=await (await fetch(u)).blob(); return new Promise((ok,no)=>{ f.onload=()=>ok(f.result.split(',')[1]); f.onerror=no; f.readAsDataURL(b); }); };
+const R=()=>S.way==='tidy'?{way:'tidy',wr:S.wr,he:S.he}:{way:'swap',item:S.item};
+const cur=()=>S.runs[S.view], unsaved=()=>S.runs.filter(r=>!r.saved).length;
+const top=(t,b,icon='back')=>`<header>${b?icon==='re'?`<button class="re" data-go="${b}">다시 찍기</button>`:`<button data-go="${b}" aria-label="${icon==='x'?'닫기':'뒤로'}">${I[icon]}</button>`:'<span></span>'}<h2 tabindex="-1">${t}</h2>${S.runs.length&&['way','tidy','swap'].includes(S.screen)?`<button class="many" data-go="result" aria-label="지금까지 만든 결과 ${S.runs.length}개 보기">결과 ${S.runs.length}</button>`:'<span></span>'}</header>`;
+const sample=(p,r)=>shots?`<img class="ph" src="${shot(p,r)}" alt="${p.name} 사진${r?', 편집 결과':''}">`:photo(p,r);
+const wear=(id,c)=>shots?`<img class="it" src="photos/item-${id}.jpg" alt="">`:cloth(c.kind,c.c,0,0);
+const pic=r=>real()?`<img class="ph" src="${r?r.url:orig().url}" alt="${r?'편집한 사진':'원본 사진'}">`:sample(P(),r);
+const stage=(r,extra='')=>`<div class="stage"><div class="frame">${pic(r)}${extra}</div></div>`;
+const compare=()=>`<div class="stage"><div class="frame cmp">${pic(cur())}${pic(null).replace('class="ph"','class="ph a"')}<i></i><em>원본</em><em>${cur().preview?'색상 시연':'편집 결과'}</em><input type="range" min="0" max="100" value="50" aria-label="원본과 편집 결과 비교"></div></div>`;
+/* 이용권 (T15). 가격은 시안용 예시이고 실제 결제는 하지 않는다. 무료 → 월 이용권 → 횟수권 순서로 쓴다. */
+const PLAN={pack:{name:'횟수권 10회',n:10,won:'2,900원',per:'한 번만 결제',info:'1회 290원 · 다 쓸 때까지 남아 있어요'},pass:{name:'월 이용권 30회',n:30,won:'4,900원',per:'매달 결제',info:'1회 약 163원 · 남은 횟수는 다음 달로 넘어가지 않아요'}};
+const left=()=>S.free+(S.pass?S.pass.left:0)+S.pack, paid=()=>!!S.pass||S.pack>0;
+const use=()=>{ if(S.free) S.free--; else if(S.pass&&S.pass.left) S.pass.left--; else S.pack--; };
+const list=()=>Wardrobe.list(S.source,S.category,clothes.filter(c=>!c.pro||S.pro)), isPro=id=>!!clothes.find(c=>c.id===id)?.pro;
+const colorPreview=()=>S.photo==='mine'&&!S.ai&&S.way==='swap';
+const targets=()=>S.way!=='swap'?[null]:S.bag.length?S.bag:[S.item];
+const count=n=>`<p class="left">${paid()?`${left()}회 남음`:S.free?`무료 ${S.free}회 남음`:'이번 달 무료 3회를 다 썼어요'}${left()?` · 결과가 나오면 ${n}회 차감`:''} <button data-plan>${paid()?'이용권':'횟수 늘리기'}</button></p>`;
+const can=(ok,go,wait)=>{ const t=targets(), n=t.length;
+  if(colorPreview())return !ok?'<button class="cta" disabled>기본 스타일을 골라 주세요</button>':Wardrobe.get(S.item)?'<button class="cta" disabled>개인 의상은 AI 연결 필요</button>':'<button class="cta" data-run>'+(S.region?'선택한 옷 색상 적용':'옷 영역 선택하고 색상 시연')+'</button>';
+  return count(n)+(!ok?`<button class="cta" disabled>${wait}</button>`:!paid()&&t.some(isPro)?'<button class="cta" data-plan="pro">이용권으로 입어 보기</button>':!paid()&&n>1?'<button class="cta" data-plan="many">이용권으로 한 번에 입어 보기</button>':left()<n?`<button class="cta" data-plan="${left()?'short':'none'}">횟수 늘리고 계속하기</button>`:`<button class="cta" data-run>${go}</button>`); };
+/* 옷 선택 화면의 아래 판. 옷을 넘기거나 담을 때 이 부분만 다시 그린다. */
+const asks=()=>{ const on=S.bag.includes(S.item), n=S.bag.length; const personal=!!Wardrobe.get(S.item);
+  return `<div class="ask"><i>${pic(null)}</i><span><b class="lead">어떤 옷으로 바꿀까요?</b><span class="small">${n?'최대 3벌까지 담을 수 있어요':'옆으로 넘겨 옷을 골라 주세요'}</span></span><button class="put" data-put ${colorPreview()?'hidden':''} ${S.item?'':'disabled'} aria-pressed="${on}">${on?'담음':'담기'}</button></div>${n?`<div class="bag">${S.bag.map(id=>{ const c=Wardrobe.get(id)||clothes.find(c=>c.id===id); return `<button data-drop="${id}" aria-label="${Wardrobe.html(c.name)} 빼기">${hang(c)}<u>${I.x}</u></button>`; }).join('')}<span>한 벌에 1회씩 써요</span></div>`:''}${real()?`<button class="ward-protect" data-region>${S.region?'직접 선택한 영역 수정':colorPreview()?'색상을 바꿀 옷 영역 지정':'편집 영역 지정 (선택)'}</button>`:''}${colorPreview()?'<p class="ward-mode">색상 시연 · 기존 옷의 형태를 유지해 선택 영역의 색만 바꿔요. 실제 의상 교체는 AI 연결이 필요해요.</p>':S.ai&&real()?'<p class="ward-mode">실행하면 사진을 OpenAI로 보내 의상을 편집하고 API 사용료가 발생해요.</p>':''}${personal&&!real()?'<p class="ward-mode">개인 의상 적용은 내 사진을 불러오고 API 키를 연결한 뒤 이용할 수 있어요.</p>':''}${can(S.item&&(!personal||real()),n?`담은 옷 ${n}벌 입혀 보기`:'옷 바꾸기','옷을 선택해 주세요')}`; };
+const hang=c=>c.url?`<img src="${c.url}" alt="" draggable="false">`:shots?`<img src="photos/wear-${c.id}.webp" alt="" draggable="false">`:cloth(c.kind,c.c,0,0);
+const ERR={auth:'AI 서버 접속 코드가 맞지 않아요. 홈의 AI 서버 연결에서 다시 설정해 주세요.',configuration:'AI 서버 환경 변수 설정을 확인해 주세요.',limit:'잠시 후 다시 시도해 주세요.',key:'AI 서버의 OpenAI API 키 설정을 확인해 주세요.',access:'이 API 키로는 이미지 편집을 쓸 수 없어요. OpenAI 콘솔에서 조직 인증과 권한을 확인해 주세요.',quota:'OpenAI 사용 한도가 부족해요. 콘솔에서 결제와 한도를 확인해 주세요.',busy:'지금 요청이 많아요. 잠시 후 다시 시도해 주세요.',blocked:'이 사진은 AI 안전 기준 때문에 편집할 수 없어요. 다른 사진으로 해 주세요.',model:'설정한 AI 모델을 쓸 수 없어요. 서버의 모델 이름을 확인해 주세요.',timeout:'편집이 너무 오래 걸려서 멈췄어요. 다시 시도해 주세요.',network:'서버나 인터넷에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'};
+const ro=w=>{const j=(w.charCodeAt(w.length-1)-44032)%28;return w+(j&&j!==8?'으로':'로')};
+const V={
+  home:()=>['dark',top('AI Virtual Wardrobe')+`<div class="body home-wrap"><div><p class="home-title">한 장의 사진으로<br>무한한 스타일</p><p class="small" style="margin-top:9px">사진은 그대로, 원하는 옷으로 자유롭게.</p></div><div class="home-cover">${gallery.length?gallery.slice(0,2).map(p=>`<img src="${Wardrobe.html(p.url)}" alt="${Wardrobe.html(p.name)}">`).join(''):photos.filter(p=>p.scene).slice(0,2).map(p=>sample(p)).join('')}</div><div class="home-actions"><button class="cta" data-go="pick">${I.img} 편집</button><button class="sub" data-start-camera>${I.cam} 사진 찍기</button><button class="backend-connect" data-connect data-ai="${S.ai}">${S.ai?'AI 연결됨 · 설정':'AI 서버 연결'}</button></div></div>`],
+  camera:()=>{ const list=photos.filter(p=>shots||p.scene), now=list.find(p=>p.id===S.scene)||list[0], demo=S.cameraState==='demo', loading=S.cameraState==='loading', live=!!S.live;
+    const face=live?`<video autoplay playsinline muted class="${S.facing==='user'?'mirror':''}" aria-label="내 카메라 화면"></video>`:demo?sample(now):`<div class="camera-placeholder"><svg class="camera-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M8 6l2-3h4l2 3"/><circle cx="12" cy="13" r="3.5"/></svg><strong>${loading?'카메라 연결 중':S.cameraState==='fallback'?'카메라 연결이 어려워요':'지금 찍고, 바로 편집'}</strong><span class="small">${loading?'권한 요청을 허용해 주세요. 기다리지 않고 기본 카메라로도 촬영할 수 있어요.':S.cameraState==='fallback'?Wardrobe.html(S.cameraError):'직접 촬영한 사진으로 바로 의상을 선택할 수 있어요.'}</span></div>`;
+    const options=`<div class="cam-actions"><button class="cta" data-native>${mobileCamera()?'기기 기본 카메라로 촬영':'기기 카메라 또는 사진 선택'}</button><button class="sub" data-open>${loading?'실시간 카메라 다시 연결':S.cameraState==='fallback'?'실시간 카메라 다시 연결':'실시간 카메라 켜기'}</button><div class="cam-links"><a href="${fullCameraURL()}" target="_blank" rel="noopener">브라우저 새 탭에서 열기</a><button data-go="pick">앨범</button></div></div>`;
+    return ['dark',top('사진 찍기','pick','x')+`<div class="stage finder"><div class="frame">${face}${live||demo?'<p>옷이 잘 보이도록 찍어 주세요</p>':''}</div></div>
+    ${live||demo?`<div class="scenes">${live?'<span>실시간 카메라 · 사진만 촬영</span>':'<span>예시 장면</span>'+list.map(p=>`<button data-scene="${p.id}" aria-label="${p.name}" aria-pressed="${p===now}">${sample(p)}</button>`).join('')}</div><div class="shoot"><button data-go="pick"><i>${S.mine?`<img class="ph" src="${S.mine.url}" alt="">`:I.img}</i>앨범</button><button class="snap" data-shoot aria-label="사진 찍기"></button>${live?`<button data-flip><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-4l2 2M14 7h6V1M20 15a8 8 0 0 1-14 4l-2-2m6 0H4v6"/></svg></i>전환</button>`:`<button data-open><i>${I.cam}</i>내 카메라</button>`}</div><div class="camera-mode" role="status">${live?'<strong>촬영하면 바로 의상 선택</strong>':'일러스트 촬영 시연'} · <button data-native style="text-decoration:underline">기기 카메라 사용</button></div>`:options}`]; },
+  pick:()=>['dark',top('갤러리','home','x')+`<div class="body album"><p class="lead">편집할 사진</p><p class="small">직접 찍거나 갤러리에서 골라 주세요.</p><button class="camera-entry" data-start-camera>${I.cam} 사진 찍기</button><div class="album-toolbar"><button data-native>${mobileCamera()?'기본 카메라':'카메라 파일 선택'}</button><button data-folder>폴더 불러오기</button><button data-add-photos>사진 추가</button></div><div style="padding:0 18px 9px"><button class="backend-connect" style="width:100%" data-connect data-ai="${S.ai}">${S.ai?'AI 연결됨 · 설정':'AI 서버 연결'}</button></div><div class="album-group"><b>갤러리</b><span>${galleryItems().length}장${galleryItems().some(p=>p.saved)?' · 새로 저장한 사진 먼저':''}</span></div>${galleryStatus==='loading'&&!galleryItems().length?'<p class="album-empty">갤러리 사진을 불러오는 중…</p>':galleryStatus==='error'?'<p class="album-empty">갤러리 폴더를 읽지 못했어요. 사진을 직접 추가할 수 있어요.</p>':''}<div class="grid">${galleryThumbs()}${S.mine&&!S.mine.galleryId?`<button class="pic" data-photo="mine" aria-label="최근 촬영 또는 편집한 사진"><img class="ph" src="${S.mine.url}" alt="최근 사진"></button>`:''}<button class="pic add" data-go="agree">${I.plus}내 사진 올리기</button></div><div class="album-group" style="margin-top:10px"><b>편집 시연용 예시</b><span>일러스트</span></div><div class="grid">${photos.filter(p=>shots||p.scene).map(p=>`<button class="pic" data-photo="${p.id}" aria-label="${p.name} 시연">${sample(p)}</button>`).join('')}</div></div>`],
+  agree:()=>['dark',top(S.cam?'내 카메라로 찍기':'내 사진 올리기',S.home)+`<div class="body"><p class="lead" style="margin-bottom:14px">${S.cam?'찍기':'올리기'} 전에 확인해 주세요</p><ul class="rules"><li>${S.cam?'찍은':'고른'} 사진은 기기 안에서 처리돼요. 실제 AI 편집을 요청할 때만 연결한 서버와 OpenAI로 전송돼요.</li><li>본인이나 동의받은 사람만 ${S.cam?'찍어':'올려'} 주세요.</li><li>편집 결과는 저장하기를 눌렀을 때만 갤러리에 보관돼요. 온라인 시연은 이 브라우저에, 로컬 서버는 gallery 폴더에 저장합니다.</li><li>편집할 때마다 API 요금이 들어요.</li></ul><p class="small">한 사람이 나오고 옷이 잘 보이는 JPG, PNG, WebP 사진이 좋아요.</p></div><div class="foot">${S.cam?'<button class="cta" data-open>동의하고 카메라 켜기</button>':'<button class="cta" data-file>동의하고 사진 고르기</button>'}</div>`],
+  edit:()=>['dark',top('편집',S.home,S.home==='camera'?'re':'back')+stage()+`<p class="coach">${S.home==='camera'?'방금 찍은 사진, 옷만 바꿔 보세요':'사진은 그대로, 옷만 바꿔 보세요'}</p>
+    <div class="tools"><button class="on" data-go="way"><i>${I.hanger}</i>AI 옷장<em>NEW</em></button><button data-later><i>${I.img}</i>AI 배경</button><button data-later><i>${I.face}</i>AI 헤어</button><button data-later><i>${I.star}</i>AI 보정</button></div>
+    <div class="tabs">${['뷰티','필터','보정','AI 편집','텍스트','스티커'].map(t=>t==='AI 편집'?`<button class="on" aria-current="true">${t}</button>`:`<button data-later>${t}</button>`).join('')}</div>`],
+  way:()=>['dark',top('AI 옷장','edit')+stage()+`<div class="sheet"><p class="lead">옷을 어떻게 할까요?</p>
+    <button class="way" data-way="tidy"><i>${shots||real()?`<img class="it" src="${orig().url}" alt="">`:cloth(P().top,P().c,0,0)}</i><span><b>옷 정돈하기</b><span class="small">지금 입은 옷 그대로, 구김과 흐트러짐만 정리해요</span></span>${I.next}</button>
+    <button class="way" data-way="swap"><i>${wear('suit',clothes[0])}</i><span><b>옷 바꾸기</b><span class="small">마음에 드는 다른 옷으로 바꿔요</span></span>${I.next}</button></div>`],
+  tidy:()=>['dark',top('옷 정돈하기','way')+stage()+`<div class="sheet"><p class="lead">어디를 정돈할까요?</p>
+    <button class="opt" data-opt="wr" aria-pressed="${S.wr}"><u>${I.ok}</u><span><b>구김 펴기</b><span class="small">주름지고 구겨진 곳을 펴요</span></span></button>
+    <button class="opt" data-opt="he" aria-pressed="${S.he}"><u>${I.ok}</u><span><b>옷깃과 밑단 정리</b><span class="small">말려 올라가거나 비뚤어진 곳을 바로잡아요</span></span></button>
+    ${real()?`<button class="ward-protect" data-region>${S.region?'직접 선택한 영역 수정':colorPreview()?'색상을 바꿀 옷 영역 지정':'편집 영역 지정 (선택)'}</button>`:''}${colorPreview()?'<p class="ward-mode">색상 시연 · 기존 옷의 형태를 유지해 선택 영역의 색만 바꿔요. 실제 의상 교체는 AI 연결이 필요해요.</p>':S.ai&&real()?'<p class="ward-mode">실행하면 사진을 OpenAI로 보내 의상을 편집하고 API 사용료가 발생해요.</p>':''}${can(S.wr||S.he,'옷 정돈하기','정돈할 곳을 골라 주세요')}</div>`],
+  swap:()=>['dark',top('옷 선택','way')+Wardrobe.filters(S.source,S.category)+`<div id="closet"></div><div class="sheet" id="asks">${asks()}</div>`],
+  run:()=>['dark',top('AI 옷장',S.way,'x')+stage(null,'<div class="scan"></div>')+`<div class="foot"><p class="lead">${colorPreview()?'선택 영역의 색을 바꾸는 중이에요':S.way==='tidy'?'옷을 정돈하는 중이에요':Wardrobe.html(ro(it().name))+' 바꾸는 중이에요'}</p>${S.todo.length>1?`<p class="small">${S.todo.length}벌 가운데 ${S.step+1}번째 옷이에요</p>`:''}
+    <div class="bar" role="progressbar" aria-label="편집 진행" aria-valuemin="0" aria-valuemax="100"><div></div></div>${real()?`<p class="small">${colorPreview()?'사진은 기기 밖으로 전송되지 않아요.':'수 분 정도 걸릴 수 있어요. 얼굴, 포즈, 배경은 그대로 두도록 요청했어요.'}</p>`:`<div class="keep">${['얼굴 유지','포즈와 배경 유지',S.way==='tidy'?'옷매무새 정리':'옷을 몸에 맞추기'].map(t=>`<div><i>${I.ok}</i>${t}</div>`).join('')}</div>`}</div>`],
+  fail:()=>['dark',top('AI 옷장',S.way,'x')+stage()+`<div class="sheet"><p class="lead">옷을 편집하지 못했어요</p><p style="margin-bottom:18px">${ERR[S.err]||"잠시 후 다시 시도해 주세요."} 원본 사진은 그대로 있고, 횟수도 줄지 않았어요.</p><div style="display:grid;gap:10px"><button class="cta" data-run>다시 시도하기</button><button class="sub" data-go="way">다른 방법 고르기</button></div></div>`],
+  result:()=>['dark',top('편집 결과',S.way)+compare()+(S.runs.length>1?`<div class="hist">${S.runs.map((r,i)=>`<button data-view="${i}" aria-pressed="${S.view===i}">${pic(r)}${Wardrobe.html(r.label)}</button>`).join('')}</div>`:'')+`<p class="tip">${cur().preview?'색상 시연 결과입니다. 선택 영역의 색만 변경했어요. 실제 의상 교체는 AI 연결이 필요해요.':!real()?'일러스트 시연 결과입니다.':cur().kept?'원본 보호 처리를 적용했어요. 손잡이를 밀어 경계와 얼굴을 직접 확인해 보세요.':'자동 원본 보호를 적용하지 못했어요. 얼굴, 배경, 손 등의 변경 여부를 확인해 주세요. 손잡이를 밀어 확인해 보세요.'}</p>
+    <div class="foot"><button class="cta" data-save ${cur().saving?'disabled':''}>${cur().saving?'갤러리에 저장 중…':cur().saved?'갤러리에 저장됨':'갤러리에 저장하기'}</button><div class="two"><button class="sub" data-share>공유하기</button><button class="sub" data-go="${S.way}">${S.way==='tidy'?'다시 정돈하기':'다른 옷 고르기'}</button></div></div>`],
+  plan:()=>{ const pro=clothes.filter(c=>c.pro&&S.pro), p=PLAN[S.plan];
+    return ['dark',top('이용권',S.back,'x')+`<div class="body"><p class="lead">${{pro:'프리미엄 의상은 이용권으로 입어 볼 수 있어요',many:'여러 벌은 이용권으로 한 번에 입어 볼 수 있어요',short:'고른 옷을 모두 입혀 보려면 횟수가 더 필요해요',none:'이번 달 무료 3회를 다 썼어요'}[S.why]||'마음에 드는 옷을 찾을 때까지 입어 보세요'}</p>
+    <ul class="perk"><li>${I.ok}편집 횟수가 늘어요</li><li>${I.ok}옷을 최대 3벌 담아 한 번에 비교해요</li>${pro.length?`<li>${I.ok}프리미엄 의상 ${pro.length}벌을 입어 볼 수 있어요</li>`:''}</ul>
+    ${paid()?`<div class="now"><b>${left()}회 남음</b><span class="small">${[S.free&&`무료 ${S.free}회`,S.pass&&`월 이용권 ${S.pass.left}회`,S.pack&&`횟수권 ${S.pack}회`].filter(Boolean).join(' · ')}${S.pass?.off?'<br>월 이용권은 해지했어요. 이번 달까지 쓸 수 있어요':''}</span>${S.pass?`<button data-stop>${S.pass.off?'해지 취소':'해지하기'}</button>`:''}</div>`:''}
+    <div role="radiogroup" aria-label="이용권 고르기">${Object.entries(PLAN).filter(([k])=>k!=='pass'||!S.pass).map(([k,v])=>`<button class="plan" role="radio" data-pick="${k}" aria-checked="${S.plan===k}"><b>${v.name}</b><strong>${v.won}</strong><span class="small">${v.info}</span><em>${v.per}</em></button>`).join('')}</div>
+    <p class="small">${S.free?`이번 달 무료 ${S.free}회는 그대로 먼저 쓸 수 있어요.`:'사지 않아도 다음 달에 무료 3회가 다시 채워져요.'}</p></div>
+    <div class="foot"><button class="cta" data-go="pay">${p.won}에 ${S.plan==='pass'?'시작하기':'사기'}</button></div>`]; },
+  pay:()=>{ const p=PLAN[S.plan], m=S.plan==='pass';
+    return ['dark',top('결제 확인','plan')+`<div class="body"><p class="lead">${p.name}</p><dl class="bill"><dt>늘어나는 횟수</dt><dd>${m?'매달 ':''}${p.n}회</dd><dt>금액</dt><dd>${p.won}${m?' / 월':''}</dd><dt>결제</dt><dd>${m?'매달 자동 결제':'한 번만 결제'}</dd><dt>${m?'해지':'기간'}</dt><dd>${m?'이용권 화면에서 언제든':'다 쓸 때까지'}</dd></dl></div>
+    <div class="foot"><p class="small" style="text-align:center">시안이라 실제로 돈이 나가지 않아요. 가격도 예시예요.</p><button class="cta" data-buy>${p.won} 결제하기</button></div>`]; },
+  leave:()=>['dark',top('나가기',S.from)+`<div class="stage"><div class="frame">${pic(S.runs.find(r=>!r.saved))}</div></div>`+`<div class="sheet"><p class="lead" style="margin-bottom:4px">저장하지 않은 결과 ${unsaved()}개가 사라져요</p><p class="small" style="margin-bottom:18px">남기고 싶은 결과는 먼저 저장해 주세요</p><div style="display:grid;gap:10px"><button class="cta" data-go="result">결과 보고 저장하기</button><button class="sub" data-leave>저장하지 않고 나가기</button></div></div>`],
+  saved:()=>['dark',top('저장 완료','result')+stage(cur())+`<div class="sheet"><p class="lead" style="margin-bottom:4px">갤러리에 저장했어요</p><p class="small" style="margin-bottom:18px">원본은 그대로 남아 있어요. 저장한 사진은 ${cur().galleryEntry?.storage==='folder'?'gallery 폴더':'이 브라우저'}에 보관되어 다시 편집할 수 있어요.</p><div style="display:grid;gap:10px"><button class="cta" data-back-album>갤러리에서 다른 사진 고르기</button><div class="two"><button class="sub" data-go="way">같은 사진 다시 편집</button><button class="sub" data-download>기기에 다운로드</button></div></div></div>`]
+};
+function draw(focus){
+  const [cls,html]=V[S.screen](); app.className=cls+(focus?' enter':''); app.style.setProperty('--r',real()&&S.screen!=='camera'?orig().r:.75); app.innerHTML=html;
+  if(S.screen==='camera'&&S.live){const video=app.querySelector('video');video.srcObject=S.live;video.play().catch(()=>{});}
+  if(S.screen==='swap'){
+    const items=list();if(!items.some(c=>c.id===S.item))S.item=items[0]?.id||null;
+    $('#asks').innerHTML=asks();
+    closet($('#closet'),items,hang,S.item,id=>{ S.item=id; $('#asks').innerHTML=asks(); });
+  }
+  if(focus) app.querySelector('h2')?.focus({preventScroll:true});
+}
+function go(s){ if(s!=='pick')selecting++; clearInterval(timer); if(ctl){ctl.abort();ctl=null;} $('#toast').className=''; if(s!=='camera') off(); if(s==='camera'||s==='pick'){ S.home=s; S.bag=[]; }
+  const was=S.screen, old=was==='edit'&&s==='pick'&&app.querySelector('.stage .ph'), r=old&&old.getBoundingClientRect(); if(was==='pick') S.y=app.querySelector('.body').scrollTop;
+  document.querySelectorAll('.ghost').forEach(g=>g.remove()); S.screen=s; draw(true);
+  if(s==='pick'){ refreshGallery(); app.querySelector('.body').scrollTop=was==='camera'?0:S.y; if(r) zoom(r,old,`[data-photo="${S.photo}"] .ph`); else if(was==='camera'&&!calm()) app.animate([{transform:'translateY(100%)'},{}],{duration:450,easing:EASE}); }
+}
+/* 누른 사진이 제자리에서 커지며 편집 화면이 되고, 돌아가면 다시 그 자리로 줄어든다 */
+const EASE='cubic-bezier(.32,.72,0,1)', calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function zoom(r,pic,sel){
+  const t=app.querySelector(sel); if(!t||calm()) return;
+  const o=$('#phone').getBoundingClientRect(), to=t.getBoundingClientRect(), g=pic.cloneNode(true), box=b=>({left:b.left-o.left+'px',top:b.top-o.top+'px',width:b.width+'px',height:b.height+'px'});
+  g.setAttribute('class','ghost'); g.setAttribute('aria-hidden','true'); $('#phone').append(g); t.style.visibility='hidden';
+  const a=g.animate([box(r),box(to)],{duration:420,easing:EASE,fill:'forwards'}); a.onfinish=()=>{ t.style.visibility=''; g.remove(); };
+}
+/* 카메라: 예시 장면은 바로 찍히고, 내 카메라는 로컬 서버에서 동의한 뒤에만 켠다. 찍은 사진은 이 창에만 둔다. */
+let cameraRequest=0,cameraTimer=0;
+function off(){cameraRequest++;clearTimeout(cameraTimer);if(S.live){S.live.getTracks().forEach(t=>t.stop());S.live=null;}if(S.cameraState==='live'||S.cameraState==='loading')S.cameraState='idle';}
+function nativeCapture(){
+  off();if(S.screen==='camera'){S.cameraState='idle';draw();}
+  const input=$('#capture');input.value='';input.setAttribute('capture',S.facing==='user'&&S.screen==='camera'?'user':'environment');input.click();
+}
+function startCamera(){if(mobileCamera())nativeCapture();else open();}
+async function open(facing=S.facing){
+  off();S.facing=facing;S.cameraState='loading';S.cameraError='';if(S.screen!=='camera')go('camera');else draw();
+  const request=++cameraRequest;
+  const abandoned=()=>request!==cameraRequest||S.screen!=='camera';
+  const fail=message=>{if(abandoned())return;off();S.cameraState='fallback';S.cameraError=message;draw();};
+  cameraTimer=setTimeout(()=>fail('카메라 응답이 늦어요. 아래 기본 카메라로 촬영하거나 새 탭에서 다시 연결해 주세요.'),9000);
+  try{
+    if(typeof window!=='undefined'&&window.isSecureContext===false)throw Object.assign(new Error('secure'),{name:'SecurityError'});
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('unavailable');
+    let st;
+    try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1440}}});}
+    catch(e){if(abandoned())return;if(!['OverconstrainedError','NotFoundError'].includes(e?.name))throw e;st=await navigator.mediaDevices.getUserMedia({audio:false,video:true});}
+    if(abandoned()){st.getTracks().forEach(t=>t.stop());return;}
+    clearTimeout(cameraTimer);S.live=st;S.facing=st.getVideoTracks()[0]?.getSettings()?.facingMode||facing;S.cameraState='live';draw();
+    st.getVideoTracks()[0]?.addEventListener?.('ended',()=>{if(!abandoned())fail('카메라 연결이 중단됐어요. 다시 연결하거나 기본 카메라를 사용해 주세요.');});
+  }catch(e){
+    if(abandoned())return;
+    fail(e?.name==='NotAllowedError'?'카메라 접근 권한을 허용해 주세요. 미리보기 창이라면 새 탭에서 열거나 기본 카메라를 사용하세요.':e?.name==='NotFoundError'?'연결된 카메라를 찾지 못했어요. 기기 카메라 또는 사진을 선택해 주세요.':e?.name==='NotReadableError'?'다른 앱이 카메라를 사용 중일 수 있어요. 해당 앱을 닫고 다시 연결해 주세요.':'브라우저가 카메라 접근을 제한했어요. HTTPS 새 탭 또는 기기 기본 카메라를 사용해 주세요.');
+  }
+}
+async function shoot(){
+  const v=app.querySelector('video');
+  if(S.cameraState!=='demo'&&(!v||!v.videoWidth||!v.videoHeight||v.readyState<2))return toast('카메라를 준비하고 있어요. 잠시 후 눌러 주세요');
+  app.querySelector('.snap').disabled=true;app.querySelector('.finder').classList.add('still');
+  const f=$('#flash');f.className='';f.offsetWidth;f.className='on';
+  if(v){
+    try{const a=v.videoWidth,b=v.videoHeight,w=Math.floor(Math.min(a,b*.75)),h=Math.floor(w/.75),cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      const cx=cv.getContext('2d');if(S.facing==='user'){cx.translate(w,0);cx.scale(-1,1);}cx.drawImage(v,(a-w)/2,(b-h)/2,w,h,0,0,w,h);
+      const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/jpeg',.95));
+      if(!blob)throw new Error('capture');
+      if(S.screen==='camera')await load(blob,true);
+    }catch(e){if(S.screen==='camera'){draw();toast('사진을 찍지 못했어요. 다시 시도해 주세요');}}
+    return;
+  }
+  const list=photos.filter(p=>shots||p.scene);Object.assign(S,{photo:(list.find(p=>p.id===S.scene)||list[0]).id,item:null,wr:true,he:true,region:null,way:'swap'});
+  clearInterval(timer);timer=setTimeout(()=>go('swap'),320);
+}
+/* 처음 화면(카메라나 사진 선택)으로 나가면 결과를 비운다. 저장하지 않은 결과가 있으면 먼저 묻는다. */
+function out(force){
+  if(!force&&unsaved()){ if(S.screen!=='leave') S.from=S.screen; return go('leave'); }
+  S.runs.forEach(r=>{ if(r.url) URL.revokeObjectURL(r.url); });S.region=null; Object.assign(S,{runs:[],view:0,way:null,item:null,wr:true,he:true}); go(S.home);
+}
+function done(url,kept=true,mime='image/jpeg',preview=false){
+  const same=r=>r.way===S.way&&(S.way==='swap'?r.item===S.item:r.wr===S.wr&&r.he===S.he), n=S.runs.filter(same).length;
+  const label=S.way==='swap'?it().name:S.wr&&S.he?'옷 정돈':S.wr?'구김 펴기':'옷깃·밑단 정리';
+  Wardrobe.event('edit_complete',{mode:preview?'color-preview':real()?'ai':'demo',way:S.way,protected:!!kept}); S.runs.push({...R(),label:label+(preview?' · 색상 시연':'')+(n?' '+(n+1):''),url,kept,mime,preview}); if(!preview)use(); S.got++; S.bag=S.bag.filter(id=>id!==S.item); next();
+}
+/* 담은 옷을 한 벌씩 차례로 편집한다. 나온 결과만 차감하고, 못 만든 옷은 담아 둔 채로 남긴다. */
+function next(){
+  if(++S.step<S.todo.length) return start();
+  if(!S.got) return go('fail');
+  S.view=S.runs.length-S.got; go('result'); const miss=S.todo.length-S.got; if(miss) toast(`${miss}벌은 편집하지 못했어요. 횟수는 줄지 않았고, 옷은 담아 두었어요`);
+}
+function failed(err){ Wardrobe.event('edit_failed',{error:err||'test'}); S.err=err; if(/^(key|access|quota|model|network)$/.test(err)) S.step=S.todo.length; next(); } /* 다시 해도 실패할 오류면 남은 옷은 보내지 않는다 */
+function buy(){
+  const p=PLAN[S.plan]; if(S.plan==='pass') S.pass={left:p.n,off:false}; else S.pack+=p.n;
+  if(S.why==='many'&&!S.bag.length) S.bag=[S.item]; S.plan='pack'; go(S.back); toast(`${p.name}를 더했어요. 이제 ${left()}회 쓸 수 있어요`);
+}
+function toast(t){ $('#toast').textContent=t; $('#toast').className='on'; clearTimeout(tt); tt=setTimeout(()=>$('#toast').className='',3000); }
+function run(){
+  if(S.way==='swap'&&!S.item)return;
+  if(!real()&&targets().some(id=>Wardrobe.get(id)))return toast('내 사진과 API 연결이 필요해요');
+  if(colorPreview()){
+    if(!it()?.c)return toast('색상 시연은 기본 스타일만 지원해요. 개인 의상은 AI 연결 후 이용할 수 있어요.');
+    if(!S.region){Region.open(orig().url,null,r=>{if(r){S.region=r;draw();run();}},{manualOnly:true});return;}
+    S.todo=[S.item];Object.assign(S,{step:0,got:0,err:''});go('run');runColor();return;
+  }
+  if(real()&&!S.ai){S.err='key';return go('fail');}
+  Wardrobe.event('edit_start',{mode:real()?'ai':'demo',way:S.way,source:S.source});
+  S.todo=[...targets()]; if(left()<S.todo.length||!paid()&&(S.todo.length>1||S.todo.some(isPro))) return;
+  Object.assign(S,{step:0,got:0,err:''}); start();
+}
+function start(){
+  if(S.way==='swap') S.item=S.todo[S.step]; go('run'); let n=0; const failing=$('#fail').checked;
+  if(real()&&!failing) return runReal();
+  if(shots&&!real()) new Image().src=shot(P(),R()); /* 결과를 미리 불러온다 */
+  timer=setInterval(()=>{
+    n+=2; app.querySelector('.bar div').style.width=n+'%'; app.querySelector('.bar').setAttribute('aria-valuenow',n);
+    app.querySelectorAll('.keep div').forEach((d,i)=>d.classList.toggle('ok',n>=[30,60,95][i]));
+    if(failing&&n>=70){ $('#fail').checked=false; clearInterval(timer); failed(''); }
+    else if(n>=100){ clearInterval(timer); done(); }
+  },70);
+}
+async function runColor(){
+  const my=ctl=new AbortController(),id=S.item,photo=S.photo;
+  try{const color=it().c,blob=await Region.recolor(orig().url,S.region,color);
+    if(ctl!==my||S.screen!=='run'||S.item!==id||S.photo!==photo)return;
+    ctl=null;done(URL.createObjectURL(blob),true,'image/png',true);
+  }catch(e){if(ctl===my&&S.screen==='run'){ctl=null;failed('');}}
+}
+async function runReal(){
+  const my=ctl=new AbortController(), t0=Date.now();
+  timer=setInterval(()=>{ const n=Math.round(95*(1-Math.exp(-(Date.now()-t0)/40000))); app.querySelector('.bar div').style.width=n+'%'; app.querySelector('.bar').setAttribute('aria-valuenow',n); },300);
+  const o=orig(); let out=null, err='network';
+  try{
+    const region=S.region, mask=region?await Region.payload(o.url,region):{};
+    const res=await WardrobeBackend.request('/api/edit',{method:'POST',signal:my.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({image:o.b64||await b64(o.url),size:o.size,way:S.way,options:['wr','he'].filter(k=>S[k]),item:S.item,...(S.way==='swap'?Wardrobe.ref(S.item):{}),...mask})});
+    const d=await res.json(); if(res.ok){ const blob=await (await fetch('data:image/jpeg;base64,'+d.image)).blob(); if(region) out=await Region.composite(o.url,blob,region); else {const {restore}=await import('./face.js');out=await restore(o.url,blob);} } else err=d.error;
+  }catch(e){}
+  if(ctl!==my) return; /* 취소했으면 결과를 버린다 */
+  ctl=null; if(!out) return failed(err);
+  done(URL.createObjectURL(out.blob),out.kept,out.blob.type);
+}
+/* 긴 변 1536px, 16의 배수로 줄여 다시 그린다. 이때 위치 같은 사진 정보도 지워진다. */
+async function load(f,fromCamera=false,guard=()=>true,galleryId=null){
+  const src=URL.createObjectURL(f), im=new Image();
+  try{ im.src=src; await im.decode(); }catch(e){ return toast('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요'); }finally{ URL.revokeObjectURL(src); }
+  if(!guard())return;
+  const a=im.naturalWidth, b=im.naturalHeight, r=a/b; if(r>2.9||r<1/2.9) return toast('너무 길쭉한 사진이에요. 다른 사진을 골라 주세요');
+  const m=v=>Math.round(v/16)*16, w=r>=1?1536:m(1536*r), h=r>=1?m(1536/r):1536, k=Math.max(w/a,h/b), cv=document.createElement('canvas');
+  cv.width=w; cv.height=h; const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(im,(w-a*k)/2,(h-b*k)/2,a*k,b*k);
+  const url=cv.toDataURL('image/jpeg',.92); S.mine={url,b64:url.split(',')[1],size:w+'x'+h,r:w/h,galleryId};
+  S.runs.forEach(r=>{if(r.url)URL.revokeObjectURL(r.url);});
+  Object.assign(S,{photo:'mine',item:null,region:null,runs:[],view:0,wr:true,he:true,bag:[],way:fromCamera?'swap':null});
+  if(fromCamera){S.home='camera';Wardrobe.event('photo_capture');go('swap');}else{Wardrobe.event('photo_upload');go('edit');}
+}
+const resultSource=r=>r.url||(shots?shot(P(),r):'demo/'+P().id+'-'+(r.way==='tidy'?'tidy':r.item)+'.svg');
+async function save(){
+  const r=cur();if(!r||r.saving)return;
+  if(r.saved){go('saved');return;}
+  const source=resultSource(r), mode=r.preview?'color-preview':real()?'ai':'demo';
+  r.galleryID??=SavedGallery.newID();r.saving=true;draw();
+  try{
+    r.galleryEntry=await SavedGallery.save(source,r.galleryID);r.saved=true;
+    Wardrobe.event('result_save',{mode,storage:r.galleryEntry.storage});
+    refreshGallery();
+    if(cur()===r&&S.screen==='result')go('saved');
+    else toast('갤러리에 저장했어요');
+  }catch(e){if(cur()===r&&S.screen==='result')draw();toast('갤러리에 저장하지 못했어요. 저장 공간을 확인하고 다시 시도해 주세요.');}
+  finally{r.saving=false;if(cur()===r&&S.screen==='result')draw();}
+}
+function downloadCurrent(){
+  const r=cur();if(!r?.galleryEntry)return;
+  Wardrobe.download(r.galleryEntry.url,r.galleryEntry.file);
+}
+/* 휴대폰 기본 공유 창을 연다. 지원하지 않는 브라우저에서는 안내만 한다. */
+async function share(){
+  try{
+    const src=cur().url||(shots?shot(P(),cur()):'demo/'+P().id+'-'+(cur().way==='tidy'?'tidy':cur().item)+'.svg'), blob=src&&await(await fetch(src)).blob(), f=blob&&new File([blob],'ai-wardrobe.'+(blob.type.includes('png')?'png':blob.type.includes('svg')?'svg':'jpg'),{type:blob.type});
+    if(!f||!navigator.canShare||!navigator.canShare({files:[f]})) throw 0;
+    await navigator.share({files:[f]});
+  }catch(e){ if(!e||e.name!=='AbortError') toast('이 시연 화면에서는 공유 창을 열 수 없어요. 실제 앱에서는 휴대폰 기본 공유 창이 열려요'); }
+}
+function again(sel){ draw(); const b=app.querySelector(sel); if(b) b.focus({preventScroll:true}); }
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||b.disabled) return; const d=b.dataset;
+  if('connect' in d) WardrobeBackend.dialog();
+  else if(d.source){S.source=d.source;S.category='all';S.bag=[];S.item=null;draw();}
+  else if(d.category){S.category=d.category;S.bag=[];S.item=null;draw();}
+  else if('manage' in d) Wardrobe.showManager(id=>{S.source='my';S.category='all';S.bag=[];S.item=id;draw();});
+  else if('region' in d) Region.open(orig().url,S.region,r=>{S.region=r;draw();},{manualOnly:colorPreview()});
+  else if('shoot' in d) shoot();
+  else if('startCamera' in d) startCamera();
+  else if('open' in d) open();
+  else if('flip' in d) open(S.facing==='user'?'environment':'user');
+  else if('native' in d) nativeCapture();
+  else if('gallery' in d) selectGallery(+d.gallery);
+  else if('folder' in d) {const input=$('#galleryFolder');input.value='';if('webkitdirectory' in input)input.click();else $('#galleryFiles').click();}
+  else if('addPhotos' in d) {const input=$('#galleryFiles');input.value='';input.click();}
+  else if('example' in d){off();S.cameraState='demo';draw();}
+  else if('uncam' in d){off();S.cameraState='demo';draw();}
+  else if(d.scene){ const x=app.querySelector('.scenes').scrollLeft; S.scene=d.scene; again(`[data-scene=${d.scene}]`); app.querySelector('.scenes').scrollLeft=x; }
+  else if(d.go==='agree'){ S.cam='cam' in d; go('agree'); }
+  else if('later' in d) toast('이번 버전에서는 AI 옷장만 써 볼 수 있어요');
+  else if('run' in d) run();
+  else if('plan' in d){ S.back=S.screen; S.why=d.plan; if(S.pass) S.plan='pack'; go('plan'); }
+  else if(d.pick){ S.plan=d.pick; again(`[data-pick=${d.pick}]`); }
+  else if('buy' in d) buy();
+  else if('stop' in d){ S.pass.off=!S.pass.off; again('[data-stop]'); toast(S.pass.off?'해지했어요. 다음 달부터 결제되지 않아요':'해지를 취소했어요'); }
+  else if('put' in d||d.drop){ const id=d.drop||S.item, on=S.bag.includes(id);if(!id)return;
+    if(!on&&!paid()){ S.back='swap'; S.why='many'; return go('plan'); }
+    if(!on&&S.bag.length>2) return toast('한 번에 3벌까지 담을 수 있어요');
+    S.bag=on?S.bag.filter(x=>x!==id):[...S.bag,id]; $('#asks').innerHTML=asks(); app.querySelector('[data-put]').focus({preventScroll:true}); }
+  else if('save' in d) save();
+  else if('download' in d) downloadCurrent();
+  else if('backAlbum' in d){S.home='pick';out();}
+  else if('file' in d) $('#file').click();
+  else if('share' in d) share();
+  else if(d.view){ S.view=+d.view; const {way,item,wr,he}=cur(); Object.assign(S,{way},way==='swap'?{item}:{wr,he}); again(`[data-view="${d.view}"]`); }
+  else if('leave' in d) out(true);
+  else if('reset' in d||d.go===S.home&&S.runs.length) out();
+  else if(d.go&&S.screen==='run'){ const sent=!!ctl&&!colorPreview(), some=S.got, api=sent?' 이미 보낸 요청은 API 요금이 들 수 있어요':''; if(some) S.view=S.runs.length-some; go(some?'result':d.go); toast((some?`남은 편집을 취소했어요. 나온 결과 ${some}개만 차감했어요.`:'편집을 취소했어요. 횟수는 그대로예요.')+api); }
+  else if(d.photo){ S.region=null; const im=b.querySelector('.ph'), r=im.getBoundingClientRect(); S.photo=d.photo; S.item=null; S.bag=[]; S.wr=S.he=true; go('edit'); zoom(r,im,'.stage .ph'); }
+  else if(d.way){ S.way=d.way; if(d.way==='swap') S.item=S.item||list()[0]?.id||null; go(d.way); }
+  else if(d.opt&&shots&&!real()) toast('예시 사진은 두 곳을 함께 정돈한 결과만 볼 수 있어요');
+  else if(d.opt){ S[d.opt]=!S[d.opt]; again(`[data-opt=${d.opt}]`); }
+  else if(d.go) go(d.go);
+});
+app.addEventListener('input',e=>{ if(e.target.type==='range') e.target.parentElement.style.setProperty('--x',e.target.value+'%'); });
+addEventListener('beforeunload',e=>{ if(real()&&unsaved()) e.preventDefault(); }); /* 실제 AI 결과는 다시 만들면 요금이 든다 */
+Wardrobe.ready.then(()=>{if(S.screen==='swap')draw();});
+Wardrobe.event('feature_enter',{surface:'mobile'});
+if(location.hash==='#test'){ $('aside').hidden=true; S.screen=S.home='pick'; } /* 사용성 테스트용: 답이 보이는 설명을 숨기고, 이미 찍은 사진을 고르는 과업에 맞춰 시작한다 */
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)load(f);});
+$('#capture').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)load(f,true);});
+for(const id of ['galleryFolder','galleryFiles'])$('#'+id).addEventListener('change',e=>{importGallery(e.target.files);e.target.value='';});
+addEventListener('pageshow',()=>{if(S.screen==='pick')refreshGallery();});
+addEventListener('focus',()=>{if(S.screen==='pick')refreshGallery();});
+addEventListener('pagehide',off);
+draw();
+refreshGallery();
+{ const t=new Image(); t.onload=()=>{ shots=true; $('#who').hidden=false; if(S.screen===S.home) draw(); }; t.src='photos/show-white.jpg'; const q=new Image(); q.onload=()=>{ S.pro=true; }; q.src='photos/wear-hanbok.webp'; } /* 마지막에 만들어지는 사진 */
+WardrobeBackend.watch(({ai,detail})=>{
+  S.ai=ai;$('#mode').textContent=ai?'내 사진은 실제 AI를 이용해 편집합니다. 예시는 무료 일러스트 시연입니다. 편집할 때마다 API 요금이 듭니다.':detail+' · 이미지 시연은 무료입니다.';
+  if(['home','pick','edit','swap','way','tidy'].includes(S.screen))draw();
+});
+WardrobeBackend.refresh();
+}
+</script>
+</body>
+</html>

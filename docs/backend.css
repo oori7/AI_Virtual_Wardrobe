@@ -1,0 +1,19 @@
+.backend-connect{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #85858b;border-radius:16px;font-size:14px;font-weight:650;color:inherit;background:transparent}
+.backend-connect[data-ai="true"]{border-color:#63b884;color:inherit}
+.backend-connect[data-ai="true"]::before{content:"";width:7px;height:7px;background:#43c479;border-radius:50%}
+#backend-dialog{color:#161618;background:#fff;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:0;border-radius:22px;padding:22px;box-shadow:0 24px 80px #0005;font:15px/1.5 system-ui,sans-serif}
+#backend-dialog::backdrop{background:#0009}
+#backend-form{display:grid;gap:13px}
+.backend-head{display:flex;align-items:center;justify-content:space-between}
+.backend-head h2{margin:0;font-size:21px}
+#backend-close{width:34px;height:34px;border-radius:50%;background:#f1f1f4;color:#222;cursor:pointer}
+.backend-desc{font-size:13px;color:#5e5e66;line-height:1.5;margin:0}
+#backend-form label{display:grid;gap:5px;font-weight:600;font-size:14px}
+#backend-form input:not([type=checkbox]){width:100%;box-sizing:border-box;margin:0;min-height:44px;border:1px solid #ccc;border-radius:10px;background:#fff;color:#151517;padding:9px 11px;font:14px system-ui,sans-serif}
+#backend-form .backend-checkbox{display:flex;align-items:center;gap:8px;font-weight:500}
+#backend-form .backend-checkbox input{width:17px;height:17px;margin:0;accent-color:#161618}
+#backend-status{font-size:13px;color:#555;margin:0;min-height:20px}
+#backend-form .backend-primary,#backend-form .backend-secondary{font-size:15px;min-height:46px;border-radius:14px;font-weight:650;cursor:pointer}
+#backend-form .backend-primary{background:#161618;color:#fff}
+#backend-form .backend-primary:disabled{opacity:.55;cursor:wait}
+#backend-form .backend-secondary{background:#f1f1f4;color:#161618}
